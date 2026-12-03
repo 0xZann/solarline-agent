@@ -1,0 +1,16 @@
+// Sonarline Agent: public launchpad settings, read from Vercel environment variables.
+// REOWN_PROJECT_ID (public by design), PINATA_JWT (secret, only checked for presence here),
+// LAUNCH_ENABLED ("false" turns the launchpad off), ELYSIUM_RPC_URL (optional).
+module.exports = (req, res) => {
+  const projectId = process.env.REOWN_PROJECT_ID || '';
+  const hasUpload = !!process.env.PINATA_JWT;
+  const off = String(process.env.LAUNCH_ENABLED || '').toLowerCase() === 'false';
+  res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+  res.status(200).json({
+    walletEnabled: !!projectId,
+    launchEnabled: !!projectId && hasUpload && !off,
+    reownProjectId: projectId,
+    elysiumRpc: process.env.ELYSIUM_RPC_URL || 'https://rpc.elysium.kinetiq.xyz',
+    agentEnabled: !!process.env.GEMINI_API_KEY,
+  });
+};
