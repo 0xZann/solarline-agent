@@ -1,0 +1,78 @@
+// Sonarline Agent: Gemini proxy for Vercel.
+// Set GEMINI_API_KEY in Vercel > Settings > Environment Variables.
+// Optional: GEMINI_MODEL (default tries gemini-3.5-flash-lite, then gemini-3.1-flash-lite, then gemini-3.6-flash)
+// Optional: DAILY_LIMIT (default 15 questions per visitor per day)
+
+const DAILY = parseInt(process.env.DAILY_LIMIT || '15', 10);
+const MODELS = process.env.GEMINI_MODEL
+  ? [process.env.GEMINI_MODEL]
+  : ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.6-flash'];
+const TOOL_NAMES = new Set(['get_trending_tokens', 'get_supported_chains', 'get_launch_pairs']);
+const GUARD = 'You are Sonarline, an AI agent for on-chain crypto research on Base, Robinhood Chain, Elysium and BNB Chain. Only help with crypto, blockchain and on-chain research topics; politely decline anything else. Never invent live prices, balances or transactions. Never give buy or sell advice.';
+
+// best-effort per-IP counter (resets when the function cold-starts)
+const hits = new Map();
+const day = () => new Date().toISOString().slice(0, 10);
+
+module.exports = async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST') return res.status(405).json({ error: 'method_not_allowed' });
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) return res.status(500).json({ error: 'not_configured' });
+
+  let body = req.body;
+  if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = null; } }
+  if (!body || !Array.isArray(body.contents)) return res.status(400).json({ error: 'bad_request' });
+
+  const { contents, newTurn } = body;
+  const size = JSON.stringify(contents).length;
+  if (contents.length > 40 || size > 40000) return res.status(413).json({ error: 'too_long' });
+
+  const tools = (Array.isArray(body.tools) ? body.tools : [])
+    .filter(t => t && TOOL_NAMES.has(t.name))
+    .map(t => {
+      const d = { name: t.name, description: String(t.description || '').slice(0, 400) };
+      if (t.parameters && t.parameters.properties && Object.keys(t.parameters.properties).length) d.parameters = t.parameters;
+      return d;
+    });
+
+  const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'x').split(',')[0].trim();
+  const k = ip + '|' + day();
+  const rec = hits.get(k) || { q: 0, calls: 0 };
+  if (newTurn && rec.q >= DAILY) return res.status(429).json({ error: 'daily_limit', limit: DAILY });
+  if (rec.calls >= DAILY * 5) return res.status(429).json({ error: 'daily_limit', limit: DAILY });
+  if (newTurn) rec.q++;
+  rec.calls++;
+  hits.set(k, rec);
+  if (hits.size > 5000) hits.clear();
+
+  const payload = {
+    systemInstruction: { parts: [{ text: GUARD }] },
+    contents,
+    generationConfig: { temperature: 0.6, maxOutputTokens: 900 },
+  };
+  if (tools.length) payload.tools = [{ functionDeclarations: tools }];
+
+  let last = { status: 500, error: 'upstream_error' };
+  for (const model of MODELS) {
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify(payload),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) {
+        const content = j.candidates && j.candidates[0] && j.candidates[0].content;
+        if (!content || !content.parts) return res.status(200).json({ content: { role: 'model', parts: [{ text: 'I could not answer that. Try rephrasing your question.' }] } });
+        return res.status(200).json({ content, model });
+      }
+      last = { status: r.status === 429 ? 429 : 502, error: r.status === 429 ? 'rate_limited' : 'upstream_error', detail: j.error && j.error.message };
+      if (![404, 429, 503].includes(r.status)) break; // only fall back to the next model on these
+    } catch (e) {
+      last = { status: 502, error: 'upstream_error' };
+    }
+  }
+  if (newTurn) rec.q = Math.max(0, rec.q - 1);
+  return res.status(last.status).json(last);
+};

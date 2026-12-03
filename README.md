@@ -1,8 +1,8 @@
 # Sonarline Agent
 
-Static site: `index.html` + `logos/` + `tokens/` + `thumb.png`.
+Static site + Vercel functions.
 
-Run locally: `npx serve .` or `python3 -m http.server 8080`
-
-Note: the agent chat uses Claude's artifact runtime (`claude.use('sample')`).
-Outside claude.ai it shows as unavailable until a backend (e.g. an API route on Vercel) is connected.
+- `index.html`: the site
+- `api/chat.js`: agent chat (Gemini). Needs env var `GEMINI_API_KEY` in Vercel.
+- `api/trending.js`: live trending tokens (GeckoTerminal / DexScreener, no key)
+- `api/token.js`: live token page stats (DexScreener, no key)
