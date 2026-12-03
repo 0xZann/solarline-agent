@@ -419,7 +419,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .rk{color:var(--dim);font:700 13px "Space Mono",monospace}
 .tk{display:flex;align-items:center;gap:12px;min-width:0}
 .ti{flex:none;width:40px;height:40px;border-radius:12px;overflow:hidden;display:grid;place-items:center;background:#1a1a1a;box-shadow:0 0 0 1px rgba(255,255,255,.14) inset,0 8px 18px -8px #000}
-.ti img{width:100%;height:100%;display:block}
+.ti{position:relative;isolation:isolate}.ti img{position:relative;width:100%;height:100%;display:block;object-fit:cover}.ti .tbg{position:absolute;left:-30%;top:-30%;width:160%;height:160%;filter:blur(9px) saturate(1.25);opacity:.95;z-index:-1}
 .tl{font:700 13px "Space Mono",monospace;color:#d9d9d9}
 .tn{min-width:0}
 .tn b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -493,7 +493,7 @@ body.launch-live .livetag{display:inline-flex}
 .ck{margin-left:auto;color:#7cf2a8;flex:none}
 .pkpair{width:100%;min-height:54px;padding:8px 14px 8px 8px}
 .pkrow{display:flex;align-items:center;gap:12px;min-width:0;flex:1}
-.pki{width:36px;height:36px;border-radius:50%;flex:none}.pki img{border-radius:50%}
+.pki{width:36px;height:36px;border-radius:11px;flex:none}
 .pkn{min-width:0;display:grid}.pkn b{font-size:15px}.pkn small{font-size:12px;color:var(--dim);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .prbox{display:flex;flex-direction:column;gap:12px;max-height:min(640px,calc(100dvh - 32px));overflow:hidden}
 .prhead{display:flex;align-items:center;justify-content:space-between}.prhead h3{margin:0}
@@ -995,7 +995,7 @@ tabs.innerHTML=CH.map(c=>`<button type="button" role="tab" data-k="${c[2]}" aria
 tmenu.innerHTML=CH.map(c=>`<button type="button" role="option" data-k="${c[2]}">${chOpt(c)}</button>`).join('');
 function setMenu2(o){tmenu.hidden=!o;tselb.setAttribute('aria-expanded',String(o))}
 function pickChain(k){tchain=k;const c=CH.find(x=>x[2]===k);tselb.innerHTML=chOpt(c)+'<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';tabs.querySelectorAll('button').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.k===k)));tmenu.querySelectorAll('button').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.k===k)));drawTrend()}
-function drawTrend(){$('trows').innerHTML=TREND[tchain].map((t,i)=>{const up=t[5]>=0;const img=t[0]?`<img src="${/^https:/.test(t[0])?esc(t[0]):`tokens/${t[0]}.png`}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'tl',textContent:this.dataset.s}))" data-s="${esc(t[2].slice(0,2))}">`:`<span class="tl">${esc(t[2].slice(0,2))}</span>`;const m=String(t[6]).match(/dexscreener\.com\/([a-z]+)\/(0x[0-9a-fA-F]+)/);const href=m?`#token/${m[1]}/${m[2]}`:esc(t[6]);return `<a class="trow" href="${href}"${m?'':' target="_blank" rel="noopener"'} style="animation-delay:${i*.05}s"><span class="rk">${i+1}</span><span class="tk"><span class="ti">${img}</span><span class="tn"><b>${esc(t[2])}</b><small>${esc(t[1])}</small></span></span><span class="num mc">${money(t[3])}<small class="show-s">Vol ${money(t[4])}</small></span><span class="num hide-s">${money(t[4])}</span><span class="num chg ${up?'up':'dn'}">${up?'▲':'▼'} ${Math.abs(t[5]).toLocaleString('en-US',{maximumFractionDigits:2})}%</span></a>`}).join('')}
+function drawTrend(){$('trows').innerHTML=TREND[tchain].map((t,i)=>{const up=t[5]>=0;const isrc=t[0]?(/^https:/.test(t[0])?esc(t[0]):`tokens/${t[0]}.png`):'';const img=t[0]?`<img class="tbg" src="${isrc}" alt="" aria-hidden="true" loading="lazy" onerror="this.remove()"><img src="${isrc}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'tl',textContent:this.dataset.s}))" data-s="${esc(t[2].slice(0,2))}">`:`<span class="tl">${esc(t[2].slice(0,2))}</span>`;const m=String(t[6]).match(/dexscreener\.com\/([a-z]+)\/(0x[0-9a-fA-F]+)/);const href=m?`#token/${m[1]}/${m[2]}`:esc(t[6]);return `<a class="trow" href="${href}"${m?'':' target="_blank" rel="noopener"'} style="animation-delay:${i*.05}s"><span class="rk">${i+1}</span><span class="tk"><span class="ti">${img}</span><span class="tn"><b>${esc(t[2])}</b><small>${esc(t[1])}</small></span></span><span class="num mc">${money(t[3])}<small class="show-s">Vol ${money(t[4])}</small></span><span class="num hide-s">${money(t[4])}</span><span class="num chg ${up?'up':'dn'}">${up?'▲':'▼'} ${Math.abs(t[5]).toLocaleString('en-US',{maximumFractionDigits:2})}%</span></a>`}).join('')}
 tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(b)pickChain(b.dataset.k)});
 tselb.addEventListener('click',e=>{e.stopPropagation();setMenu2(tmenu.hidden)});
 tmenu.addEventListener('click',e=>{const b=e.target.closest('button');if(b){pickChain(b.dataset.k);setMenu2(false)}});
@@ -1094,7 +1094,7 @@ function openToken(h){const[,ds,pair]=h.split('/');if(!DSN[ds]||!/^0x[0-9a-fA-F]
 function drawToken(d){tvData=d;const b=d.base||{},sym=b.symbol||'—';
   $('tvSym').textContent=sym;$('tvName').textContent=b.name&&b.name!==sym?b.name:'';
   const im=d.image||tvRowImg,img=im&&/^https:/.test(im)?im:im?`tokens/${im}.png`:null;
-  $('tvImg').innerHTML=img?`<img src="${esc(img)}" alt="">`:`<span class="tl">${esc(sym.slice(0,2))}</span>`;
+  $('tvImg').innerHTML=img?`<img class="tbg" src="${esc(img)}" alt="" aria-hidden="true" onerror="this.remove()"><img src="${esc(img)}" alt="">`:`<span class="tl">${esc(sym.slice(0,2))}</span>`;
   $('tvPrice').textContent=d.priceUsd?usd(d.priceUsd):'—';$('tvChg').outerHTML=`<span id="tvChg">${pct(d.priceChange&&d.priceChange.h24)}</span>`;
   $('tvDex').textContent=d.dex?d.dex.replace(/[-_]/g,' '):'';$('tvDex').hidden=!d.dex;
   $('tvLive').innerHTML=d._snap?'Snapshot · live stats load on the deployed site':`<span class="live-dot"></span>Live · ${new Date(d.updated).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})}`;
