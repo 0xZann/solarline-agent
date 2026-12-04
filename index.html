@@ -17,13 +17,13 @@
 <meta property="og:title" content="Sonarline | AI Agent for On-chain Research">
 <meta property="og:description" content="Sonarline is an AI agent for on-chain research on Elysium.">
 <meta property="og:url" content="https://sonarline.fun/">
-<meta property="og:image" content="https://sonarline.fun/thumb.png">
+<meta property="og:image" content="https://sonarline.fun/thumb-ely.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Sonarline | AI Agent for On-chain Research">
 <meta name="twitter:description" content="Sonarline is an AI agent for on-chain research on Elysium.">
-<meta name="twitter:image" content="https://sonarline.fun/thumb.png">
+<meta name="twitter:image" content="https://sonarline.fun/thumb-ely.png">
 <meta name="description" content="Sonarline is an AI agent for on-chain research on Elysium.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap">
@@ -696,7 +696,7 @@ a.mkrow:hover{background:rgba(255,255,255,.03)}
 .offd{color:#4d7cff;font-size:9px;vertical-align:1px}
 .acard{margin-top:12px;padding:14px;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:rgba(255,255,255,.04);display:flex;flex-direction:column;gap:10px;align-items:flex-start}.acard .ahd{display:flex;flex-direction:column;gap:2px}.acard .ahd small,.acard .anote{color:var(--mute);font-size:12px}.acard .aaddr{display:flex;flex-direction:column;gap:4px;width:100%}.acard code{font-size:12.5px;word-break:break-all;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1)}.acard .awarn{color:#f5c26b;font-size:12px}
 .atabs{justify-content:center;justify-content:safe center}
-@media(max-width:640px){.atabs{justify-content:space-between;gap:2px;padding:10px 10px}.atabs .atab{padding:8px 10px}}
+@media(max-width:640px){.atabs{display:grid;grid-template-columns:34px repeat(4,minmax(0,1fr));gap:4px;padding:10px 12px}.atabs .atab{justify-content:center;padding:8px 4px;font-size:14px}.atabs .atab svg{display:none}}
 </style>
 </head>
 <body>
@@ -1327,7 +1327,7 @@ function agentAction(kind,a){
   let x;
   if(kind==='swap'){x={kind,from:99901,to:99901,fromToken:String(a.from_token||'').trim(),toToken:String(a.to_token||'').trim(),amount:amt}}
   else if(kind==='bridge'){const f=chainId(a.from_chain),t=chainId(a.to_chain);if(!f||!t)throw new Error('bridge supports only Elysium, Ethereum, Base and Robinhood Chain');if(f===t)throw new Error('from_chain and to_chain must differ');if(f!==99901&&t!==99901)throw new Error('one side of the bridge must be Elysium');x={kind,from:f,to:t,fromToken:String(a.from_token||'').trim(),toToken:String(a.to_token||'').trim(),amount:amt}}
-  else{const c=chainId(a.chain);if(!c)throw new Error('send supports only Elysium, Ethereum, Base and Robinhood Chain');const ad=String(a.to_address||'').trim();if(!/^0x[0-9a-fA-F]{40}$/.test(ad))throw new Error('to_address must be a full 0x address the user typed');
+  else{const c=chainId(a.chain);if(c!==99901)throw new Error('send is only available on Elysium');const ad=String(a.to_address||'').trim();if(!/^0x[0-9a-fA-F]{40}$/.test(ad))throw new Error('to_address must be a full 0x address the user typed');
     const said=(cur&&cur.msgs||[]).some(m=>m.role==='user'&&String(m.content).toLowerCase().includes(ad.toLowerCase()));if(!said)throw new Error('recipient address must come from the user message');
     x={kind,from:c,to:c,fromToken:String(a.token||'').trim(),toToken:String(a.token||'').trim(),amount:amt,toAddress:ad}}
   if(!x.fromToken||!x.toToken)throw new Error('token missing');
