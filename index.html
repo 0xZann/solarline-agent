@@ -759,17 +759,6 @@ a.mkrow:hover{background:rgba(255,255,255,.03)}
 </section>
 
 <div class="strip" id="chains"><div class="lbl">Built for Elysium</div><div class="strack" id="strack"></div></div>
-<section class="caband"><div class="wrap">
-      <div class="cabox glass rv">
-        <div class="cah"><img src="/logos/brand-tile.png" alt=""><b>$SONAR</b></div>
-        <div class="carow"><code id="caTxt" title="0x1f476fa1dbf0351d69fff0ba0a43ac780f9ccccc">0x1f476f…9ccccc</code><button type="button" class="btn g sm" id="caCopy" data-ca="0x1f476fa1dbf0351d69fff0ba0a43ac780f9ccccc">Copy CA</button></div>
-        <div class="calinks"><a href="https://www.clanker.world/clanker/0x1f476fa1dbf0351d69fff0ba0a43ac780f9ccccc" target="_blank" rel="noopener">Clanker ↗</a><a href="https://dexscreener.com/base/0x360b711f41a53ea3089141a928e153c7fa271df82bae7164ebca7debf676b82b" target="_blank" rel="noopener">DexScreener ↗</a><a href="https://basescan.org/token/0x1f476fa1dbf0351d69fff0ba0a43ac780f9ccccc" target="_blank" rel="noopener">BaseScan ↗</a><a href="/token/base/0x360b711f41a53ea3089141a928e153c7fa271df82bae7164ebca7debf676b82b">Chart</a></div>
-        <div class="casec" aria-label="Contract safety"><span>Verified source code</span><span>Ownership renounced</span><span>No mint function</span><span>3% swap fee (Clanker pool)</span><span>No blacklist or pause</span><span>Launched via Clanker</span></div>
-        <div class="calinks"><a href="https://gopluslabs.io/token-security/8453/0x1f476fa1dbf0351d69fff0ba0a43ac780f9ccccc" target="_blank" rel="noopener">GoPlus scan ↗</a><a href="https://basescan.org/address/0x1f476fa1dbf0351d69fff0ba0a43ac780f9ccccc#code" target="_blank" rel="noopener">Contract code ↗</a></div>
-        <small class="canote">This is the only official Sonarline contract address. New tokens can show a wallet warning until security providers review them; check the scans above yourself.</small>
-      </div>
-</div></section>
-
 <section class="band" id="product">
   <div class="wrap">
     <div class="head rv"><span class="kicker">Product</span><h2>Research that reads <em>like a brief.</em></h2><p class="lede">Ask a question, get a structured answer with what moved, who moved it and what to check next.</p></div>
@@ -844,7 +833,7 @@ a.mkrow:hover{background:rgba(255,255,255,.03)}
       
       <details><summary>Which chains are supported?</summary><p>Sonarline is built for Elysium. Bridge lets you move funds into Elysium from Base, Robinhood Chain or BNB Chain.</p></details>
       <details><summary>What should I ask it?</summary><p>What is trending on Elysium, how to read smart money flows, which narratives are heating up.</p></details>
-      <details><summary>Why does my wallet show a warning when I buy $SONAR?</summary><p>SONAR launched on 4 Dec 2026 from a new wallet, and wallet security scanners flag brand-new tokens like this by default. The contract itself is clean: launch liquidity is locked forever in the Clanker v5 hook, there is no owner, no mint, no blacklist and no pause, and the 3% Clanker swap fee is fixed and cannot be raised. We have asked Blockaid to review the token; the warning stays until it has more trading history. Check it yourself on <a href="https://basescan.org/token/0x1f476fa1dbf0351d69fff0ba0a43ac780f9ccccc" target="_blank" rel="noopener">BaseScan</a> and <a href="https://gopluslabs.io/token-security/8453/0x1f476fa1dbf0351d69fff0ba0a43ac780f9ccccc" target="_blank" rel="noopener">GoPlus</a>, and only buy what you are comfortable with.</p></details>
+      
       <details><summary>Is this financial advice?</summary><p>No. Sonarline is a research tool. Always verify on a block explorer and make your own decisions.</p></details>
     </div>
   </div>
@@ -1076,11 +1065,11 @@ function pickChain(k){tchain=k;const c=CH.find(x=>x[2]===k);tselb.innerHTML=chOp
 /* official $SONAR pinned on top: live on Base, coming soon elsewhere */
 const SONAR_PAIR='0x360b711f41a53ea3089141a928e153c7fa271df82bae7164ebca7debf676b82b';let SLV=null;
 const slImg='<img class="tbg" src="/logos/brand-tile.png" alt="" aria-hidden="true"><img src="/logos/brand-tile.png" alt="">';
-function pinTrow(k){const tk=`<span class="rk">★</span><span class="tk"><span class="ti">${slImg}</span><span class="tn"><b>SONAR</b><small>Sonarline · <span style="color:#9db8ff">Official</span></small></span></span>`;
+function pinTrow(k){return '';const tk=`<span class="rk">★</span><span class="tk"><span class="ti">${slImg}</span><span class="tn"><b>SONAR</b><small>Sonarline · <span style="color:#9db8ff">Official</span></small></span></span>`;
   if(k!=='base')return `<div class="trow pin soonr">${tk}<span class="num mc"><span class="soonp">Coming soon</span></span><span class="num hide-s"></span><span class="num"></span></div>`;
   const v=SLV||{},c=v.priceChange&&v.priceChange.h24,up=+c>=0;
   return `<a class="trow pin" href="/token/base/${SONAR_PAIR}">${tk}<span class="num mc">${v.marketCap?money(+v.marketCap):'—'}<small class="show-s">Vol ${v.volume&&v.volume.h24?money(+v.volume.h24):'—'}</small></span><span class="num hide-s">${v.volume&&v.volume.h24?money(+v.volume.h24):'—'}</span><span class="num chg ${c==null?'':up?'up':'dn'}">${c==null?'Live':(up?'▲':'▼')+' '+Math.abs(+c).toLocaleString('en-US',{maximumFractionDigits:2})+'%'}</span></a>`}
-async function loadSonar(){if(!location.protocol.startsWith('http'))return;try{const r=await fetch(`/api/token?chain=base&pair=${SONAR_PAIR}`,{cache:'no-store'});if(!r.ok)return;SLV=await r.json();drawTrend();if(typeof mkView==='function'&&atab==='market')mkView()}catch(e){}}
+async function loadSonar(){return;if(!location.protocol.startsWith('http'))return;try{const r=await fetch(`/api/token?chain=base&pair=${SONAR_PAIR}`,{cache:'no-store'});if(!r.ok)return;SLV=await r.json();drawTrend();if(typeof mkView==='function'&&atab==='market')mkView()}catch(e){}}
 const PREVV={};function drawTrend(){const pv=PREVV[tchain]||{};const nv={};$('trows').innerHTML=pinTrow(tchain)+TREND[tchain].filter(t=>String(t[2]).toUpperCase()!=='SONAR').map((t,i)=>{const key=t[2]+'|'+t[6];nv[key]=t[3]+'|'+t[5];const chg=pv[key]&&pv[key]!==nv[key]?(t[3]>+pv[key].split('|')[0]?' fu':' fd'):'';const up=t[5]>=0;const isrc=t[0]?(/^https:/.test(t[0])?esc(t[0]):`/tokens/${t[0]}.png`):'';const img=t[0]?`<img class="tbg" src="${isrc}" alt="" aria-hidden="true" loading="lazy" onerror="this.remove()"><img src="${isrc}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'tl',textContent:this.dataset.s}))" data-s="${esc(t[2].slice(0,2))}">`:`<span class="tl">${esc(t[2].slice(0,2))}</span>`;const m=String(t[6]).match(/dexscreener\.com\/([a-z]+)\/(0x[0-9a-fA-F]+)/);const href=m?`/token/${m[1]}/${m[2]}`:esc(t[6]);return `<a class="trow${chg}" href="${href}"${m?'':' target="_blank" rel="noopener"'} style="animation-delay:${i*.05}s"><span class="rk">${i+1}</span><span class="tk"><span class="ti">${img}</span><span class="tn"><b>${esc(t[2])}</b><small>${esc(t[1])}</small></span></span><span class="num mc">${money(t[3])}<small class="show-s">Vol ${money(t[4])}</small></span><span class="num hide-s">${money(t[4])}</span><span class="num chg ${up?'up':'dn'}">${up?'▲':'▼'} ${Math.abs(t[5]).toLocaleString('en-US',{maximumFractionDigits:2})}%</span></a>`}).join('');PREVV[tchain]=nv}
 tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(b)pickChain(b.dataset.k)});
 tselb.addEventListener('click',e=>{e.stopPropagation();setMenu2(tmenu.hidden)});
@@ -1235,7 +1224,7 @@ function mkRows(list){if(!list)return'<div class="mkempty">Loading…</div>';if(
 function mkView(){const q=$('mkQ').value.trim();const key=q?`${mkChain}|q|${q.toLowerCase()}`:`${mkChain}|${mkList==='mcap'||mkList==='gainers'?'volume':mkList}`;let list=MKC[key];
   if(list&&!q){if(mkList==='mcap')list=[...list].sort((a,b)=>(b.mcap||0)-(a.mcap||0));if(mkList==='gainers')list=[...list].sort((a,b)=>(b.chg||0)-(a.chg||0))}
   $('mkRows').innerHTML=(q?'':mkPin())+mkRows(list&&list.filter(t=>String(t.symbol).toUpperCase()!=='SONAR'))}
-function mkPin(){const im='<span class="mkimg"><img src="/logos/brand-tile.png" alt=""></span>';const tk=`<span class="mktk">${im}<span style="min-width:0"><b>SONAR <em class="offb">Official</em></b><small>Sonarline</small></span></span>`;
+function mkPin(){return '';const im='<span class="mkimg"><img src="/logos/brand-tile.png" alt=""></span>';const tk=`<span class="mktk">${im}<span style="min-width:0"><b>SONAR <em class="offb">Official</em></b><small>Sonarline</small></span></span>`;
   if(mkChain!=='base')return `<div class="mkrow pin">${tk}<span class="n hide-s"></span><span class="n hide-s"></span><span class="n hide-s"></span><span class="mkpx"><span class="soonp">Coming soon</span></span></div>`;
   const v=SLV||{};return `<a class="mkrow pin" href="/token/base/${SONAR_PAIR}">${tk}<span class="n hide-s">${money0(v.liquidityUsd)}</span><span class="n hide-s">${money0(v.volume&&v.volume.h24)}</span><span class="n hide-s">${money0(v.marketCap)}</span><span class="mkpx"><b>${mkPrice(v.priceUsd)}</b>${v.priceChange?pct(v.priceChange.h24):'<span class="chg">Live</span>'}</span></a>`}
 async function mkLoad(force){if(!location.protocol.startsWith('http')){$('mkRows').innerHTML='<div class="mkempty">Live market data loads on the deployed site.</div>';return}
@@ -1335,7 +1324,7 @@ async function ask(text){
   const s=await getSample();
   if(!s){box.innerHTML='<p>The live agent is not available in this view. Open the page on claude.ai to chat with Sonarline.</p>';cur.msgs.pop();busy=false;fit();return}
   const m=MODES.find(x=>x[0]===mode),ch=$('chain').value;
-  const SYS=`You are Sonarline, an AI agent for on-chain crypto research. ${m[2]}${ch?' The user is focused on '+ch+'.':''} Answer in English, clear and well structured, under 220 words. Use short paragraphs, "- " bullet lists and **bold** for key terms; no headings or tables. You have tools: The official Sonarline token is $SONAR on Base, contract address 0x1f476fa1dbf0351d69fff0ba0a43ac780f9ccccc, launched through Clanker; if asked, give exactly this address and say any other address is fake. get_trending_tokens returns real trending tokens per chain (live when available, otherwise a 3 Dec 2026 snapshot; the result says which), get_supported_chains lists Sonarline's chains.${LP_HIDDEN?'':' get_launch_pairs lists Clanker pair tokens for a launch chain.'} Use them when relevant and always say whether the trending data is live or a snapshot, with its time, not live. Apart from that you have NO live blockchain data: never invent current prices, balances, wallet owners, transactions or statistics. If live data is needed, say it is not connected yet and explain exactly how to check it on a block explorer or analytics tool. If the user pastes data, analyse only that data. Never tell the user to buy or sell; you are not a financial adviser.`;
+  const SYS=`You are Sonarline, an AI agent for on-chain crypto research. ${m[2]}${ch?' The user is focused on '+ch+'.':''} Answer in English, clear and well structured, under 220 words. Use short paragraphs, "- " bullet lists and **bold** for key terms; no headings or tables. You have tools: get_trending_tokens returns real trending tokens per chain (live when available, otherwise a 3 Dec 2026 snapshot; the result says which), get_supported_chains lists Sonarline's chains.${LP_HIDDEN?'':' get_launch_pairs lists Clanker pair tokens for a launch chain.'} Use them when relevant and always say whether the trending data is live or a snapshot, with its time, not live. Apart from that you have NO live blockchain data: never invent current prices, balances, wallet owners, transactions or statistics. If live data is needed, say it is not connected yet and explain exactly how to check it on a block explorer or analytics tool. If the user pastes data, analyse only that data. Never tell the user to buy or sell; you are not a financial adviser.`;
   const hist=cur.msgs.slice(-12).map((x,i,arr)=>i===arr.length-1?{role:'user',content:SYS+'\n\nUser: '+x.content}:x);
   ctrl=new AbortController();useQuota();
   try{
@@ -1481,7 +1470,7 @@ async function lRun(f){launching=true;drawLaunch();
   drawLaunch()}
 $('lBtn').addEventListener('click',async()=>{if(!LAUNCH.enabled)return;if(!WALLET.address){try{await WALLET.connect()}catch(e){toast('Could not open the wallet window.')}return}lConfirm()});
 loadCfg();
-$('caCopy').addEventListener('click',()=>{const v=$('caCopy').dataset.ca;const done=()=>{$('caCopy').textContent='Copied';setTimeout(()=>$('caCopy').textContent='Copy CA',1500)};try{navigator.clipboard.writeText(v).then(done,()=>{prompt('Copy the contract address:',v)})}catch(e){prompt('Copy the contract address:',v)}});
+$('caCopy')?.addEventListener('click',()=>{const v=$('caCopy').dataset.ca;const done=()=>{$('caCopy').textContent='Copied';setTimeout(()=>$('caCopy').textContent='Copy CA',1500)};try{navigator.clipboard.writeText(v).then(done,()=>{prompt('Copy the contract address:',v)})}catch(e){prompt('Copy the contract address:',v)}});
 drawQuota();hello();drawHist();
 if(curKey())route();
 }
