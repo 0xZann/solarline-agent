@@ -1320,8 +1320,8 @@ const AGENT_ACTIONS=[];const CHAIN_IDS={base:8453,elysium:99901};
 const CHAIN_NAMES=[['elysium',99901,'Elysium'],['ethereum',1,'Ethereum'],['eth mainnet',1,'Ethereum'],['base',8453,'Base'],['robinhood',4663,'Robinhood Chain']];
 const chainId=n=>{const k=String(n||'').toLowerCase().trim();if(k==='eth')return 1;const m=CHAIN_NAMES.find(c=>k.includes(c[0]));return m?m[1]:null};
 function agentAction(kind,a){
-  const amt=String(a.amount||'').replace(/,/g,'').trim();
-  if(!/^\d+(\.\d+)?$/.test(amt)||+amt<=0)throw new Error('amount must be a positive number');
+  let amt=String(a.amount||'').replace(/,/g,'').trim();if(/^(all|max|semua)$/i.test(amt))amt='all';
+  if(amt!=='all'&&(!/^\d+(\.\d+)?$/.test(amt)||+amt<=0))throw new Error('amount must be a positive number');
   let x;
   if(kind==='swap'){x={kind,from:99901,to:99901,fromToken:String(a.from_token||'').trim(),toToken:String(a.to_token||'').trim(),amount:amt}}
   else if(kind==='bridge'){const f=chainId(a.from_chain),t=chainId(a.to_chain);if(!f||!t)throw new Error('bridge supports only Elysium, Ethereum, Base and Robinhood Chain');if(f===t)throw new Error('from_chain and to_chain must differ');if(f!==99901&&t!==99901)throw new Error('one side of the bridge must be Elysium');x={kind,from:f,to:t,fromToken:String(a.from_token||'').trim(),toToken:String(a.to_token||'').trim(),amount:amt}}
@@ -1338,7 +1338,7 @@ function drawActions(box){
     const el=document.createElement('div');el.className='acard';
     const title=x.kind==='swap'?`Swap ${x.amount} ${x.fromToken} → ${x.toToken}`:x.kind==='bridge'?`Bridge ${x.amount} ${x.fromToken} → ${x.toToken}`:`Send ${x.amount} ${x.fromToken}`;
     const sub=x.kind==='bridge'?`${CHN[x.from]} → ${CHN[x.to]}`:`on ${CHN[x.from]}`;
-    el.innerHTML=`<div class="ahd"><b>${esc(title)}</b><small>${esc(sub)} · routed by LI.FI</small></div>`+(x.toAddress?`<div class="aaddr"><small>Recipient</small><code>${esc(x.toAddress)}</code><small class="awarn">Check every character. Transfers cannot be undone.</small></div>`:'')+`<button type="button" class="btn p sm">Review in ${x.kind==='bridge'?'Bridge':'Swap'}</button><small class="anote">Nothing is sent until you confirm in your wallet.</small>`;
+    el.innerHTML=`<div class="ahd"><b>${esc(title)}</b><small>${esc(sub)} · routed by LI.FI</small></div>`+(x.toAddress?`<div class="aaddr"><small>Recipient</small><code>${esc(x.toAddress)}</code><small class="awarn">Check every character. Transfers cannot be undone.</small></div>`:'')+`<button type="button" class="btn p sm">Review in ${x.kind==='bridge'?'Bridge':'Swap'}</button><small class="anote">${x.amount==='all'?'Tap MAX in the form to use your full balance. ':''}Nothing is sent until you confirm in your wallet.</small>`;
     el.querySelector('button').addEventListener('click',()=>openAction(x,el.querySelector('button')));
     box.appendChild(el)});
   AGENT_ACTIONS.length=0;
@@ -1348,7 +1348,7 @@ async function openAction(x,btn){
   btn.disabled=true;btn.textContent='Preparing…';
   const [fa,ta]=await Promise.all([tokenAddr(x.from,x.fromToken),tokenAddr(x.to,x.toToken)]);
   const fill={fromChain:x.from,toChain:x.to};
-  if(fa)fill.fromToken=fa;if(ta)fill.toToken=ta;if(fa)fill.fromAmount=x.amount;
+  if(fa)fill.fromToken=fa;if(ta)fill.toToken=ta;if(fa&&x.amount!=='all')fill.fromAmount=x.amount;
   if(x.toAddress)fill.toAddress={address:x.toAddress,chainType:'EVM'};
   swFill=fill;btn.disabled=false;btn.textContent='Review in '+(x.kind==='bridge'?'Bridge':'Swap');
   go(x.kind==='bridge'?'app/bridge':'app/swap');
@@ -1369,7 +1369,7 @@ async function ask(text){
   const s=await getSample();
   if(!s){box.innerHTML='<p>The live agent is not available in this view. Open the page on claude.ai to chat with Sonarline.</p>';cur.msgs.pop();busy=false;fit();return}
   const m=MODES.find(x=>x[0]===mode),ch=$('chain').value;
-  const SYS=`You are Sonarline, an AI agent for on-chain crypto research. ${m[2]}${ch?' The user is focused on '+ch+'.':''} Answer in English, clear and well structured, under 220 words. Use short paragraphs, "- " bullet lists and **bold** for key terms; no headings or tables. You have tools: get_trending_tokens returns real trending tokens per chain (live when available, otherwise a 3 Dec 2026 snapshot; the result says which), get_supported_chains lists Sonarline's chains. You can also PREPARE (never execute) a swap on Elysium with prepare_swap, a bridge between Elysium and Ethereum, Base or Robinhood Chain with prepare_bridge, and a send of a token to a wallet address with prepare_send. Call them only when the user clearly asks to swap, bridge or send and gives the token and amount; ask for anything missing. For prepare_send use only a 0x address the user typed in this chat, never invent or change one. After preparing, tell the user to press the review card under your answer, check the quote, fees and recipient, and confirm in their own wallet; say plainly that you cannot move funds yourself.${LP_HIDDEN?'':' get_launch_pairs lists Clanker pair tokens for a launch chain.'} Use them when relevant and always say whether the trending data is live or a snapshot, with its time, not live. Apart from that you have NO live blockchain data: never invent current prices, balances, wallet owners, transactions or statistics. If live data is needed, say it is not connected yet and explain exactly how to check it on a block explorer or analytics tool. If the user pastes data, analyse only that data. Never tell the user to buy or sell; you are not a financial adviser.`;
+  const SYS=`You are Sonarline, an AI agent for on-chain crypto research. ${m[2]}${ch?' The user is focused on '+ch+'.':''} Answer in English, clear and well structured, under 220 words. Use short paragraphs, "- " bullet lists and **bold** for key terms; no headings or tables. You have tools: get_trending_tokens returns real trending tokens per chain (live when available, otherwise a 3 Dec 2026 snapshot; the result says which), get_supported_chains lists Sonarline's chains. You can also PREPARE (never execute) a swap on Elysium with prepare_swap, a bridge between Elysium and Ethereum, Base or Robinhood Chain with prepare_bridge, and a send of a token to a wallet address with prepare_send. Call them only when the user clearly asks to swap, bridge or send and gives the token and amount; if they want their whole balance, pass amount "all" (the user then taps MAX in the form); ask for anything missing. For prepare_send use only a 0x address the user typed in this chat, never invent or change one. After preparing, tell the user to press the review card under your answer, check the quote, fees and recipient, and confirm in their own wallet; say plainly that you cannot move funds yourself.${LP_HIDDEN?'':' get_launch_pairs lists Clanker pair tokens for a launch chain.'} Use them when relevant and always say whether the trending data is live or a snapshot, with its time, not live. Apart from that you have NO live blockchain data: never invent current prices, balances, wallet owners, transactions or statistics. If live data is needed, say it is not connected yet and explain exactly how to check it on a block explorer or analytics tool. If the user pastes data, analyse only that data. Never tell the user to buy or sell; you are not a financial adviser.`;
   const hist=cur.msgs.slice(-12).map((x,i,arr)=>i===arr.length-1?{role:'user',content:SYS+'\n\nUser: '+x.content}:x);
   ctrl=new AbortController();useQuota();
   try{
