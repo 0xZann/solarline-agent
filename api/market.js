@@ -52,7 +52,7 @@ async function montra(list, term) {
     img: okImg(t.imageUrl), name: t.name || t.symbol, symbol: t.symbol, address: t.address || null,
     price: num(t.priceUsd), mcap: num(t.marketCapUsd), vol: num(t.volume24hUsd), liq: null, holders: Number.isFinite(+t.holders) ? +t.holders : null,
     chg: num(t.change24hPct), created: t.launchedAt ? new Date(t.launchedAt).toISOString() : null,
-    official: t.montra === 'official', url: `https://montramarkets.xyz/token/${t.address}`,
+    official: t.montra === 'official', url: /^0x[0-9a-fA-F]{64}$/.test(t.poolId || '') ? `https://dexscreener.com/elysium/${t.poolId}` : `https://montramarkets.xyz/token/${t.address}`,
   }));
 }
 
