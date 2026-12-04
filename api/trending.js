@@ -71,6 +71,6 @@ module.exports = async (req, res) => {
   let data = await fromGecko(c);
   if (!data) { try { data = await fromDexScreener(k, c); } catch (e) { data = null; } }
   if (!data) { res.setHeader('Cache-Control', 'no-store'); return res.status(502).json({ error: 'upstream_unavailable' }); }
-  res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=600');
+  res.setHeader('Cache-Control', 'public, s-maxage=40, stale-while-revalidate=120');
   return res.status(200).json({ chain: k, updated: new Date().toISOString(), ...data });
 };
