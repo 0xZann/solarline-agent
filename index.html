@@ -125,7 +125,7 @@ p{margin:0}
 .ann a{color:var(--ink);text-decoration:none;white-space:nowrap}
 .ann a:hover{text-decoration:underline}
 nav.top{position:sticky;top:0;z-index:40;border-bottom:1px solid transparent;transition:background .4s,border-color .4s}
-nav.top.sc{background:rgba(5,5,5,.62);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);border-bottom-color:var(--rule)}
+nav.top.sc{background:rgba(5,5,5,.92);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);border-bottom-color:var(--rule)}
 nav.top .in{display:flex;align-items:center;gap:24px;padding:10px max(5vw,16px);min-height:62px;max-width:1300px;margin:0 auto}
 .logo{display:flex;align-items:center;gap:10px;font:800 18px "Plus Jakarta Sans",sans-serif;color:var(--ink);text-decoration:none;letter-spacing:-.02em;white-space:nowrap}
 .logo svg{width:30px;height:30px}
@@ -510,6 +510,12 @@ body.launch-live .livetag{display:inline-flex}
 .pro{all:unset;box-sizing:border-box;display:flex;width:100%;padding:8px 6px;border-radius:10px;cursor:pointer}
 .pro:hover,.pro[aria-selected=true]{background:rgba(255,255,255,.06)}.pro:focus-visible{outline:2px solid #fff}
 @media(max-width:640px){.pkm{position:fixed;left:12px;right:12px;top:auto;bottom:12px;min-width:0;padding:8px;border-radius:18px}.pkm button{padding:13px 12px;font-size:15px}.prbox{max-height:calc(100dvh - 24px)}}
+.caband{padding:28px 20px 8px}.cabox{margin:0 auto;max-width:560px;border-radius:18px;padding:16px;display:grid;gap:12px}
+.cah{display:flex;align-items:center;gap:10px}.cah img{width:30px;height:30px;border-radius:9px}.cah b{font-size:17px}
+.calive{margin-left:auto;display:inline-flex;align-items:center;font:700 12px "Space Mono",monospace;letter-spacing:.08em;color:#7cf2a8}
+.carow{display:flex;align-items:center;gap:10px}.carow code{flex:1;min-width:0;padding:11px 14px;border-radius:12px;background:#0a0a0a;border:1px solid var(--rule2);font:14px "Space Mono",monospace;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.calinks{display:flex;flex-wrap:wrap;gap:8px 16px}.calinks a{font-size:13px;color:var(--mute);text-decoration:none}.calinks a:hover{color:var(--ink)}
+.canote{font-size:12px;color:var(--dim)}
 /* token view */
 .tvw{max-width:1100px;margin:0 auto;padding:22px max(3vw,16px) 40px;display:grid;gap:14px}
 .tvhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
@@ -697,6 +703,14 @@ body.in-app{overflow:hidden}
 </section>
 
 <div class="strip" id="chains"><div class="lbl">Works across the chains you trade on</div><div class="strack" id="strack"></div></div>
+<section class="caband"><div class="wrap">
+      <div class="cabox glass rv">
+        <div class="cah"><img src="logos/brand-tile.png" alt=""><b>$SONAR</b><span class="calive"><span class="live-dot"></span>Live on Base</span></div>
+        <div class="carow"><code id="caTxt" title="0x1f476fa1dbf0351d69fff0ba0a43ac780f9ccccc">0x1f476f…9ccccc</code><button type="button" class="btn g sm" id="caCopy" data-ca="0x1f476fa1dbf0351d69fff0ba0a43ac780f9ccccc">Copy CA</button></div>
+        <div class="calinks"><a href="https://www.clanker.world/clanker/0x1f476fa1dbf0351d69fff0ba0a43ac780f9ccccc" target="_blank" rel="noopener">Clanker ↗</a><a href="https://dexscreener.com/base/0x360b711f41a53ea3089141a928e153c7fa271df82bae7164ebca7debf676b82b" target="_blank" rel="noopener">DexScreener ↗</a><a href="https://basescan.org/token/0x1f476fa1dbf0351d69fff0ba0a43ac780f9ccccc" target="_blank" rel="noopener">BaseScan ↗</a><a href="#token/base/0x360b711f41a53ea3089141a928e153c7fa271df82bae7164ebca7debf676b82b">Chart</a></div>
+        <small class="canote">This is the only official Sonarline contract address.</small>
+      </div>
+</div></section>
 
 <section class="band" id="product">
   <div class="wrap">
@@ -1197,7 +1211,7 @@ async function ask(text){
   const s=await getSample();
   if(!s){box.innerHTML='<p>The live agent is not available in this view. Open the page on claude.ai to chat with Sonarline.</p>';cur.msgs.pop();busy=false;fit();return}
   const m=MODES.find(x=>x[0]===mode),ch=$('chain').value;
-  const SYS=`You are Sonarline, an AI agent for on-chain crypto research. ${m[2]}${ch?' The user is focused on '+ch+'.':''} Answer in English, clear and well structured, under 220 words. Use short paragraphs, "- " bullet lists and **bold** for key terms; no headings or tables. You have tools: get_trending_tokens returns real trending tokens per chain (live when available, otherwise a 3 Dec 2026 snapshot; the result says which), get_supported_chains lists Sonarline's chains.${LP_HIDDEN?'':' get_launch_pairs lists Clanker pair tokens for a launch chain.'} Use them when relevant and always say whether the trending data is live or a snapshot, with its time, not live. Apart from that you have NO live blockchain data: never invent current prices, balances, wallet owners, transactions or statistics. If live data is needed, say it is not connected yet and explain exactly how to check it on a block explorer or analytics tool. If the user pastes data, analyse only that data. Never tell the user to buy or sell; you are not a financial adviser.`;
+  const SYS=`You are Sonarline, an AI agent for on-chain crypto research. ${m[2]}${ch?' The user is focused on '+ch+'.':''} Answer in English, clear and well structured, under 220 words. Use short paragraphs, "- " bullet lists and **bold** for key terms; no headings or tables. You have tools: The official Sonarline token is $SONAR on Base, contract address 0x1f476fa1dbf0351d69fff0ba0a43ac780f9ccccc, launched through Clanker; if asked, give exactly this address and say any other address is fake. get_trending_tokens returns real trending tokens per chain (live when available, otherwise a 3 Dec 2026 snapshot; the result says which), get_supported_chains lists Sonarline's chains.${LP_HIDDEN?'':' get_launch_pairs lists Clanker pair tokens for a launch chain.'} Use them when relevant and always say whether the trending data is live or a snapshot, with its time, not live. Apart from that you have NO live blockchain data: never invent current prices, balances, wallet owners, transactions or statistics. If live data is needed, say it is not connected yet and explain exactly how to check it on a block explorer or analytics tool. If the user pastes data, analyse only that data. Never tell the user to buy or sell; you are not a financial adviser.`;
   const hist=cur.msgs.slice(-12).map((x,i,arr)=>i===arr.length-1?{role:'user',content:SYS+'\n\nUser: '+x.content}:x);
   ctrl=new AbortController();useQuota();
   try{
@@ -1343,6 +1357,7 @@ async function lRun(f){launching=true;drawLaunch();
   drawLaunch()}
 $('lBtn').addEventListener('click',async()=>{if(!LAUNCH.enabled)return;if(!WALLET.address){try{await WALLET.connect()}catch(e){toast('Could not open the wallet window.')}return}lConfirm()});
 loadCfg();
+$('caCopy').addEventListener('click',()=>{const v=$('caCopy').dataset.ca;const done=()=>{$('caCopy').textContent='Copied';setTimeout(()=>$('caCopy').textContent='Copy CA',1500)};try{navigator.clipboard.writeText(v).then(done,()=>{prompt('Copy the contract address:',v)})}catch(e){prompt('Copy the contract address:',v)}});
 drawQuota();hello();drawHist();
 if(VIEWS[vkey(location.hash.slice(1))])route();
 }
