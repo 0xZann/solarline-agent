@@ -1263,9 +1263,13 @@ $('mkQ').addEventListener('input',()=>{clearTimeout(mkQt);mkQt=setTimeout(()=>mk
 $('mkR').addEventListener('click',()=>mkLoad(true));
 /* swap and bridge: LI.FI widget, loaded only when opened */
 let swP=null,swPid='',swKey='',swPre=false;
-const SW_ENTRY='/swap/swap-C6ZYZHUK.js',SW_PRE=['dist-H5OAYA4O.js','core-T7J5V4HA.js','dist-CLR4HVFX.js','w3m-modal-NT4AFFN7.js','chunk-46MH5VFA.js','chunk-KEHXL7ZM.js'];
+const SW_ENTRY='/swap/swap-WHKUEI7E.js',SW_PRE=['dist-H5OAYA4O.js','core-T7J5V4HA.js','dist-CLR4HVFX.js','w3m-modal-NT4AFFN7.js','chunk-46MH5VFA.js','chunk-KEHXL7ZM.js'];
 const idle=f=>('requestIdleCallback' in window)?requestIdleCallback(f,{timeout:2000}):setTimeout(f,600);
-function loadSwap(){if(!swP)swP=Promise.all([fetch('/api/config',{cache:'no-store'}).then(r=>r.ok?r.json():{}).then(j=>{swPid=j.reownProjectId||'';swKey=j.lifiApiKey||''}).catch(()=>{}),import(SW_ENTRY)]).catch(e=>{swP=null;throw e});return swP}
+const SWDBG=/[?&]debug=1/.test(location.search);
+async function lifiProbe(key){const h={'x-lifi-integrator':'sonarline-agent'};if(key)h['x-lifi-api-key']=key;try{const r=await fetch('https://li.quest/v1/chains?chainTypes=EVM',{headers:h});if(!r.ok)return 'HTTP '+r.status;const j=await r.json();return (j.chains||[]).length+' chains'}catch(e){return 'ERR '+(e&&e.message||e)}}
+function loadSwap(){if(!swP)swP=Promise.all([fetch('/api/config',{cache:'no-store'}).then(r=>r.ok?r.json():{}).then(async j=>{swPid=j.reownProjectId||'';swKey=String(j.lifiApiKey||'').trim();
+    if(swKey){const ok=await lifiProbe(swKey);if(!/ chains$/.test(ok)){if(SWDBG)console.warn('LI.FI key probe failed:',ok);swKey=''}}
+    if(SWDBG){const a=await lifiProbe(String(j.lifiApiKey||'').trim()),b=await lifiProbe('');const d=document.createElement('p');d.id='swdbg';d.className='swnote';d.textContent=`debug · with key: ${a} · without key: ${b} · using key: ${swKey?'yes':'no'}`;$('pSwap').querySelector('.sw').appendChild(d)}}).catch(()=>{}),import(SW_ENTRY)]).catch(e=>{swP=null;throw e});return swP}
 function warmSwap(){if(!location.protocol.startsWith('http')||swP)return;const c=navigator.connection;if(c&&(c.saveData||/2g/.test(c.effectiveType||'')))return;idle(()=>loadSwap().catch(()=>{}))}
 function preWallet(){if(swPre)return;swPre=true;idle(()=>SW_PRE.forEach(f=>{const l=document.createElement('link');l.rel='modulepreload';l.href='/swap/'+f;document.head.appendChild(l)}))}
 function openSwap(t){$('swT').textContent=t==='bridge'?'Bridge':'Swap';$('swS').textContent=t==='bridge'?'Move tokens between Base, Robinhood Chain, Elysium and BNB Chain in one step.':'Trade tokens on Base, Robinhood Chain, Elysium and BNB Chain at the best route.';
