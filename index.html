@@ -692,6 +692,7 @@ a.mkrow:hover{background:rgba(255,255,255,.03)}
 .soonp{display:inline-block;font:700 11px/1 "Space Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);border:1px solid var(--rule);background:rgba(255,255,255,.04);padding:6px 9px;border-radius:999px;white-space:nowrap}
 .soonr{cursor:default}
 .offd{color:#4d7cff;font-size:9px;vertical-align:1px}
+.acard{margin-top:12px;padding:14px;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:rgba(255,255,255,.04);display:flex;flex-direction:column;gap:10px;align-items:flex-start}.acard .ahd{display:flex;flex-direction:column;gap:2px}.acard .ahd small,.acard .anote{color:var(--mute);font-size:12px}.acard .aaddr{display:flex;flex-direction:column;gap:4px;width:100%}.acard code{font-size:12.5px;word-break:break-all;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.1)}.acard .awarn{color:#f5c26b;font-size:12px}
 </style>
 </head>
 <body>
@@ -765,7 +766,7 @@ a.mkrow:hover{background:rgba(255,255,255,.03)}
     <div class="win glass rv d1" aria-hidden="true">
       <div class="bar"><i></i><i></i><i></i><span>sonarline · agent</span></div>
       <div class="body">
-        <div class="side"><div class="on">ETH accumulation this week</div><div>What's trending on Base?</div><div>AI agent narrative</div><div>Reading exchange inflows</div><div>Holder spread for a new token</div></div>
+        <div class="side"><div class="on">ETH accumulation this week</div><div>What's trending on Elysium?</div><div>AI agent narrative</div><div>Reading exchange inflows</div><div>Holder spread for a new token</div></div>
         <div class="main dmain">
           <div class="dthread" id="dthread"></div>
           <div class="dcomp"><span class="dtxt" id="dtxt"><span class="ph">Ask about a token, narrative or chain…</span></span><span class="dsend" id="dsend"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></span></div>
@@ -1088,14 +1089,14 @@ const _pick=pickChain;pickChain=k=>{_pick(k);drawNote()};
 /* animated preview conversation */
 {
 const dth=$('dthread'),dtxt=$('dtxt'),dsend=$('dsend');
-const Q='What should I look at to tell if smart money is buying a token on Base?';
+const Q='What should I look at to tell if smart money is buying a token on Elysium?';
 const INTRO='Watch three things together, not one in isolation:';
 const BUL=[['Exchange net flow','steady outflows from exchanges usually mean coins are moving to self-custody.'],['Labelled wallets','funds and historically profitable traders adding size over several days.'],['Holder concentration','new large holders appearing while small holders stay flat.']];
 const words=t=>t.split(' ').map(w=>`<span class="w">${esc(w)} </span>`).join('');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let runId=0,visible=false;
 const ph='<span class="ph">Ask about a token, narrative or chain…</span>';
-function finalState(){dth.innerHTML=`<div class="pm">${esc(Q)}</div><div class="pa"><svg><use href="#mark"/></svg><div><span>${esc(INTRO)}</span><ul>${BUL.map(b=>`<li class="v"><b>${esc(b[0])}</b>: ${esc(b[1])}</li>`).join('')}</ul><div class="pcard v"><span class="ct" style="--s:34px;--g:#0052ff"><img src="/logos/base.png" alt=""></span><div>Next step<small>Compare the token's 7-day holder growth with its 30-day average</small></div><span class="v">Checklist</span></div></div></div>`;dtxt.innerHTML=ph}
+function finalState(){dth.innerHTML=`<div class="pm">${esc(Q)}</div><div class="pa"><svg><use href="#mark"/></svg><div><span>${esc(INTRO)}</span><ul>${BUL.map(b=>`<li class="v"><b>${esc(b[0])}</b>: ${esc(b[1])}</li>`).join('')}</ul><div class="pcard v"><span class="ct" style="--s:34px;--g:#9fb3b3"><img src="/logos/ely.png" alt=""></span><div>Next step<small>Compare the token's 7-day holder growth with its 30-day average</small></div><span class="v">Checklist</span></div></div></div>`;dtxt.innerHTML=ph}
 async function reveal(nodes,id,ms){for(const n of nodes){if(id!==runId)return false;n.classList.add('v');await sleep(ms)}return true}
 async function play(){
   const id=++runId;
@@ -1109,7 +1110,7 @@ async function play(){
     await sleep(280);if(id!==runId)return;
     dth.insertAdjacentHTML('beforeend',`<div class="pa din" id="dans"><svg><use href="#mark"/></svg><div class="thinking"><span class="dots"><i></i><i></i><i></i></span>Scanning flows on Base…</div></div>`);
     await sleep(1400);if(id!==runId)return;
-    const ans=$('dans');ans.innerHTML=`<svg><use href="#mark"/></svg><div><span>${words(INTRO)}</span><ul>${BUL.map(b=>`<li><b>${esc(b[0])}</b>: ${words(b[1])}</li>`).join('')}</ul><div class="pcard"><span class="ct" style="--s:34px;--g:#0052ff"><img src="/logos/base.png" alt=""></span><div>Next step<small>Compare the token's 7-day holder growth with its 30-day average</small></div><span class="v">Checklist</span></div></div>`;
+    const ans=$('dans');ans.innerHTML=`<svg><use href="#mark"/></svg><div><span>${words(INTRO)}</span><ul>${BUL.map(b=>`<li><b>${esc(b[0])}</b>: ${words(b[1])}</li>`).join('')}</ul><div class="pcard"><span class="ct" style="--s:34px;--g:#9fb3b3"><img src="/logos/ely.png" alt=""></span><div>Next step<small>Compare the token's 7-day holder growth with its 30-day average</small></div><span class="v">Checklist</span></div></div>`;
     if(!await reveal(ans.querySelectorAll(':scope>div>span>.w'),id,45))return;
     for(const li of ans.querySelectorAll('li')){if(id!==runId)return;li.classList.add('v');if(!await reveal(li.querySelectorAll('.w'),id,38))return;await sleep(120)}
     await sleep(250);if(id!==runId)return;ans.querySelector('.pcard').classList.add('v');
@@ -1241,8 +1242,8 @@ $('mkL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 $('mkQ').addEventListener('input',()=>{clearTimeout(mkQt);mkQt=setTimeout(()=>mkLoad(),400)});
 $('mkR').addEventListener('click',()=>mkLoad(true));
 /* swap and bridge: LI.FI widget, loaded only when opened */
-let swP=null,swPid='',swKey='',swPre=false;
-const SW_ENTRY='/swap/swap-ely-2.js',SW_PRE=['dist-H5OAYA4O.js','core-T7J5V4HA.js','dist-CLR4HVFX.js','w3m-modal-NT4AFFN7.js','chunk-46MH5VFA.js','chunk-KEHXL7ZM.js'];
+let swP=null,swPid='',swKey='',swPre=false,swFill=null;
+const SW_ENTRY='/swap/swap-ely-3.js',SW_PRE=['dist-H5OAYA4O.js','core-T7J5V4HA.js','dist-CLR4HVFX.js','w3m-modal-NT4AFFN7.js','chunk-46MH5VFA.js','chunk-KEHXL7ZM.js'];
 const idle=f=>('requestIdleCallback' in window)?requestIdleCallback(f,{timeout:2000}):setTimeout(f,600);
 const SWDBG=/[?&]debug=1/.test(location.search);
 async function lifiProbe(key){const h={'x-lifi-integrator':'sonarline-agent'};if(key)h['x-lifi-api-key']=key;try{const r=await fetch('https://li.quest/v1/chains?chainTypes=EVM',{headers:h});if(!r.ok)return 'HTTP '+r.status;const j=await r.json();return (j.chains||[]).length+' chains'}catch(e){return 'ERR '+(e&&e.message||e)}}
@@ -1253,7 +1254,7 @@ function warmSwap(){if(!location.protocol.startsWith('http')||swP)return;const c
 function preWallet(){if(swPre)return;swPre=true;idle(()=>SW_PRE.forEach(f=>{const l=document.createElement('link');l.rel='modulepreload';l.href='/swap/'+f;document.head.appendChild(l)}))}
 function openSwap(t){$('swT').textContent=t==='bridge'?'Bridge':'Swap';$('swS').textContent=t==='bridge'?'Move tokens between Base and Elysium in one step.':'Trade tokens on Elysium at the best route.';
   if(!location.protocol.startsWith('http')){$('swMount').innerHTML='<div class="swload">Swap loads on the deployed site.</div>';return}
-  loadSwap().then(()=>{if(atab===t){window.SonarSwap.mount($('swMount'),t,swPid,swKey);preWallet()}}).catch(()=>{$('swMount').innerHTML='<div class="swload">Swap could not load. Check your connection and try again.</div>'})}
+  loadSwap().then(()=>{if(atab===t){window.SonarSwap.mount($('swMount'),t,swPid,swKey,swFill);swFill=null;preWallet()}}).catch(()=>{$('swMount').innerHTML='<div class="swload">Swap could not load. Check your connection and try again.</div>'})}
 /* ===== agent ===== */
 const MODES=[['smart','Smart money','Focus on smart money behaviour: fund and top-trader wallets, accumulation and distribution, exchange net flows.'],['narr','Narratives','Focus on narratives and sector rotation, and how on-chain activity confirms or contradicts them.'],['launch','Launch prep','Focus on helping the user prepare a fair, transparent token launch on Elysium: naming, supply and liquidity basics, locking liquidity, avoiding rug-pull red flags, community and disclosure. Token deployment happens in the Sonarline Launchpad view through Clanker v5, from the wallet of the user; you cannot deploy tokens from chat. Never promise price or returns.']];
 const SUGG={smart:[['Spot accumulation','How do I tell if smart money is buying a token?'],['Exchange inflows','What does a large exchange inflow usually mean?'],['Follow a fund','How should I track a fund wallet without copying blindly?'],['Distribution','What are signs a big holder is quietly selling?']],launch:[['Pre-launch checklist','Give me a checklist before launching a token.'],['Pick a pair','Which token should I pair a new Elysium launch with?'],['Avoid looking like a rug','What makes a new token look trustworthy to buyers?'],['Liquidity basics','How much liquidity should a new token start with, and should it be locked?']],narr:[['Rotation','How do I see sector rotation on-chain?'],['Confirm a narrative','How do I check if on-chain data supports a narrative?'],['New chains','What on-chain metrics show a new chain is gaining users?'],['Stablecoin flows','What do stablecoin flows into a chain tell me?']]};
@@ -1305,9 +1306,50 @@ async function geminiSample(hist,{signal,tools=[]}={}){
 const AGENT_TOOLS=[
  {name:'get_trending_tokens',description:'Trending tokens on Elysium: live from GeckoTerminal or DexScreener when available, otherwise a 3 Dec 2026 snapshot.',inputSchema:{type:'object',properties:{chain:{type:'string',enum:['Elysium']}},required:['chain']},execute:({chain})=>{const k={'Base':'base','Robinhood Chain':'hood','Elysium':'ely','BNB Chain':'bnb'}[chain];if(!k)throw new Error('Unknown chain');const m=TMETA[k];return{chain,data:m?'live, updated '+m.updated+' from '+m.source:'snapshot 2026-12-03 7:15 AM ET',tokens:TREND[k].map((t,i)=>({rank:i+1,symbol:t[2],name:t[1],market_cap_usd:t[3],volume_24h_usd:t[4],change_24h_pct:t[5],url:t[6]}))}}},
  {name:'get_supported_chains',description:'Chains Sonarline covers.',inputSchema:{type:'object',properties:{}},execute:()=>LP_HIDDEN?({research_chains:CH.map(c=>c[0])}):({research_chains:CH.map(c=>c[0]),launchpad_chains:['Elysium'],launchpad_provider:'Clanker'})},
- {name:'get_launch_pairs',description:'Tokens a new Clanker v5 token can be paired with on a launch chain (list as of 28 Nov 2026).',inputSchema:{type:'object',properties:{chain:{type:'string',enum:['Elysium']}},required:['chain']},execute:({chain})=>{const k={'Base':'base','Robinhood Chain':'hood','Elysium':'ely','BNB Chain':'bnb'}[chain];if(!k)throw new Error('Unknown chain');const P=PAIRS[k];return{chain,main:P.main,crypto:P.crypto,stock_tokens_count:P.stocks.length,stock_tokens_sample:P.stocks.slice(0,25)}}}
+ {name:'get_launch_pairs',description:'Tokens a new Clanker v5 token can be paired with on a launch chain (list as of 28 Nov 2026).',inputSchema:{type:'object',properties:{chain:{type:'string',enum:['Elysium']}},required:['chain']},execute:({chain})=>{const k={'Base':'base','Robinhood Chain':'hood','Elysium':'ely','BNB Chain':'bnb'}[chain];if(!k)throw new Error('Unknown chain');const P=PAIRS[k];return{chain,main:P.main,crypto:P.crypto,stock_tokens_count:P.stocks.length,stock_tokens_sample:P.stocks.slice(0,25)}}},
+ {name:'prepare_swap',description:'Prepare a token swap on Elysium for the user to review in the Swap tab. Nothing is executed: the user checks the quote and signs in their own wallet.',inputSchema:{type:'object',properties:{from_token:{type:'string',description:'Symbol or 0x address of the token to sell'},to_token:{type:'string',description:'Symbol or 0x address of the token to buy'},amount:{type:'string',description:'Amount of from_token, as a plain number'}},required:['from_token','to_token','amount']},execute:a=>agentAction('swap',a)},
+ {name:'prepare_bridge',description:'Prepare a bridge between Base and Elysium for the user to review in the Bridge tab. Nothing is executed: the user checks the quote and signs in their own wallet.',inputSchema:{type:'object',properties:{from_chain:{type:'string',enum:['Base','Elysium']},to_chain:{type:'string',enum:['Base','Elysium']},from_token:{type:'string'},to_token:{type:'string'},amount:{type:'string',description:'Amount of from_token, as a plain number'}},required:['from_chain','to_chain','from_token','to_token','amount']},execute:a=>agentAction('bridge',a)},
+ {name:'prepare_send',description:'Prepare sending a token on Elysium or Base to a wallet address the user typed, for the user to review. Nothing is executed: the user checks the recipient and signs in their own wallet.',inputSchema:{type:'object',properties:{chain:{type:'string',enum:['Base','Elysium']},token:{type:'string'},amount:{type:'string'},to_address:{type:'string',description:'0x address exactly as the user typed it'}},required:['chain','token','amount','to_address']},execute:a=>agentAction('send',a)}
 ];
 if(LP_HIDDEN){const i=AGENT_TOOLS.findIndex(t=>t.name==='get_launch_pairs');if(i>=0)AGENT_TOOLS.splice(i,1)}
+
+/* agent actions: prepared swaps, bridges and sends; the user reviews and signs in the LI.FI widget */
+const AGENT_ACTIONS=[];const CHAIN_IDS={base:8453,elysium:99901};
+const chainId=n=>{const k=String(n||'').toLowerCase();return k.includes('base')?8453:k.includes('ely')?99901:null};
+function agentAction(kind,a){
+  const amt=String(a.amount||'').replace(/,/g,'').trim();
+  if(!/^\d+(\.\d+)?$/.test(amt)||+amt<=0)throw new Error('amount must be a positive number');
+  let x;
+  if(kind==='swap'){x={kind,from:99901,to:99901,fromToken:String(a.from_token||'').trim(),toToken:String(a.to_token||'').trim(),amount:amt}}
+  else if(kind==='bridge'){const f=chainId(a.from_chain),t=chainId(a.to_chain);if(!f||!t)throw new Error('bridge only supports Base and Elysium');if(f===t)throw new Error('from_chain and to_chain must differ');x={kind,from:f,to:t,fromToken:String(a.from_token||'').trim(),toToken:String(a.to_token||'').trim(),amount:amt}}
+  else{const c=chainId(a.chain);if(!c)throw new Error('send only supports Base and Elysium');const ad=String(a.to_address||'').trim();if(!/^0x[0-9a-fA-F]{40}$/.test(ad))throw new Error('to_address must be a full 0x address the user typed');
+    const said=(cur&&cur.msgs||[]).some(m=>m.role==='user'&&String(m.content).toLowerCase().includes(ad.toLowerCase()));if(!said)throw new Error('recipient address must come from the user message');
+    x={kind,from:c,to:c,fromToken:String(a.token||'').trim(),toToken:String(a.token||'').trim(),amount:amt,toAddress:ad}}
+  if(!x.fromToken||!x.toToken)throw new Error('token missing');
+  AGENT_ACTIONS.push(x);
+  return{status:'prepared',note:'A review card is shown under the answer. Nothing has been sent. The user must open it, check the quote, fees'+(kind==='send'?' and recipient address':'')+', and confirm in their own wallet.'}
+}
+const CHN={8453:'Base',99901:'Elysium'};
+function drawActions(box){
+  AGENT_ACTIONS.forEach(x=>{
+    const el=document.createElement('div');el.className='acard';
+    const title=x.kind==='swap'?`Swap ${x.amount} ${x.fromToken} → ${x.toToken}`:x.kind==='bridge'?`Bridge ${x.amount} ${x.fromToken} → ${x.toToken}`:`Send ${x.amount} ${x.fromToken}`;
+    const sub=x.kind==='bridge'?`${CHN[x.from]} → ${CHN[x.to]}`:`on ${CHN[x.from]}`;
+    el.innerHTML=`<div class="ahd"><b>${esc(title)}</b><small>${esc(sub)} · routed by LI.FI</small></div>`+(x.toAddress?`<div class="aaddr"><small>Recipient</small><code>${esc(x.toAddress)}</code><small class="awarn">Check every character. Transfers cannot be undone.</small></div>`:'')+`<button type="button" class="btn p sm">Review in ${x.kind==='bridge'?'Bridge':'Swap'}</button><small class="anote">Nothing is sent until you confirm in your wallet.</small>`;
+    el.querySelector('button').addEventListener('click',()=>openAction(x,el.querySelector('button')));
+    box.appendChild(el)});
+  AGENT_ACTIONS.length=0;
+}
+async function tokenAddr(chain,t){if(/^0x[0-9a-fA-F]{40}$/.test(t))return t;try{const r=await fetch(`https://li.quest/v1/token?chain=${chain}&token=${encodeURIComponent(t)}`,{headers:{'x-lifi-integrator':'sonarline-agent'}});if(!r.ok)return null;const j=await r.json();return j&&j.address||null}catch(e){return null}}
+async function openAction(x,btn){
+  btn.disabled=true;btn.textContent='Preparing…';
+  const [fa,ta]=await Promise.all([tokenAddr(x.from,x.fromToken),tokenAddr(x.to,x.toToken)]);
+  const fill={fromChain:x.from,toChain:x.to};
+  if(fa)fill.fromToken=fa;if(ta)fill.toToken=ta;if(fa)fill.fromAmount=x.amount;
+  if(x.toAddress)fill.toAddress={address:x.toAddress,chainType:'EVM'};
+  swFill=fill;btn.disabled=false;btn.textContent='Review in '+(x.kind==='bridge'?'Bridge':'Swap');
+  go(x.kind==='bridge'?'app/bridge':'app/swap');
+}
 /* soft daily limit, per browser */
 const LIMIT=15;const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 const quotaRead=()=>{try{const q=JSON.parse(localStorage.getItem('sl-quota')||'{}');return q.d===today()?q.n||0:0}catch(e){return 0}};
@@ -1317,19 +1359,19 @@ function drawQuota(){const el=$('quota');if(el){const l=Math.max(0,quotaLeft());
 async function ask(text){
   text=text.trim();if(busy||!text)return;
   if(quotaLeft()<=0){if(!cur||!cur.msgs.length)thread.innerHTML='';const q=bubble('assistant','');q.querySelector('.txt').innerHTML=`<p>You have used all ${LIMIT} questions for today. Your limit resets tomorrow.</p>`;toBottom();return}
-  busy=true;sendb.disabled=true;ta.value='';fit();
+  busy=true;sendb.disabled=true;AGENT_ACTIONS.length=0;ta.value='';fit();
   if(!cur){cur={id:Date.now().toString(36),title:text.slice(0,48),mode,msgs:[]};chats.unshift(cur)}
   if(!cur.msgs.length)thread.innerHTML='';
   cur.msgs.push({role:'user',content:text});bubble('user',text);const a=bubble('assistant','');const box=a.querySelector('.txt');toBottom();drawHist();
   const s=await getSample();
   if(!s){box.innerHTML='<p>The live agent is not available in this view. Open the page on claude.ai to chat with Sonarline.</p>';cur.msgs.pop();busy=false;fit();return}
   const m=MODES.find(x=>x[0]===mode),ch=$('chain').value;
-  const SYS=`You are Sonarline, an AI agent for on-chain crypto research. ${m[2]}${ch?' The user is focused on '+ch+'.':''} Answer in English, clear and well structured, under 220 words. Use short paragraphs, "- " bullet lists and **bold** for key terms; no headings or tables. You have tools: get_trending_tokens returns real trending tokens per chain (live when available, otherwise a 3 Dec 2026 snapshot; the result says which), get_supported_chains lists Sonarline's chains.${LP_HIDDEN?'':' get_launch_pairs lists Clanker pair tokens for a launch chain.'} Use them when relevant and always say whether the trending data is live or a snapshot, with its time, not live. Apart from that you have NO live blockchain data: never invent current prices, balances, wallet owners, transactions or statistics. If live data is needed, say it is not connected yet and explain exactly how to check it on a block explorer or analytics tool. If the user pastes data, analyse only that data. Never tell the user to buy or sell; you are not a financial adviser.`;
+  const SYS=`You are Sonarline, an AI agent for on-chain crypto research. ${m[2]}${ch?' The user is focused on '+ch+'.':''} Answer in English, clear and well structured, under 220 words. Use short paragraphs, "- " bullet lists and **bold** for key terms; no headings or tables. You have tools: get_trending_tokens returns real trending tokens per chain (live when available, otherwise a 3 Dec 2026 snapshot; the result says which), get_supported_chains lists Sonarline's chains. You can also PREPARE (never execute) a swap on Elysium with prepare_swap, a bridge between Base and Elysium with prepare_bridge, and a send of a token to a wallet address with prepare_send. Call them only when the user clearly asks to swap, bridge or send and gives the token and amount; ask for anything missing. For prepare_send use only a 0x address the user typed in this chat, never invent or change one. After preparing, tell the user to press the review card under your answer, check the quote, fees and recipient, and confirm in their own wallet; say plainly that you cannot move funds yourself.${LP_HIDDEN?'':' get_launch_pairs lists Clanker pair tokens for a launch chain.'} Use them when relevant and always say whether the trending data is live or a snapshot, with its time, not live. Apart from that you have NO live blockchain data: never invent current prices, balances, wallet owners, transactions or statistics. If live data is needed, say it is not connected yet and explain exactly how to check it on a block explorer or analytics tool. If the user pastes data, analyse only that data. Never tell the user to buy or sell; you are not a financial adviser.`;
   const hist=cur.msgs.slice(-12).map((x,i,arr)=>i===arr.length-1?{role:'user',content:SYS+'\n\nUser: '+x.content}:x);
   ctrl=new AbortController();useQuota();
   try{
     const r=await s(hist,{cache:false,signal:ctrl.signal,tools:AGENT_TOOLS,onText:({text})=>{box.innerHTML=fmt(text);const near=scr.scrollHeight-scr.scrollTop-scr.clientHeight<160;if(near)toBottom()}});
-    box.innerHTML=fmt(r.text);cur.msgs.push({role:'assistant',content:r.text});store.set(chats);
+    box.innerHTML=fmt(r.text);drawActions(box);cur.msgs.push({role:'assistant',content:r.text});store.set(chats);
   }catch(e){
     cur.msgs.pop();const c=e&&e.code;
     box.innerHTML='<p>'+(c==='daily_limit'?`You have used all ${LIMIT} questions for today. Your limit resets tomorrow.`:c==='rate_limited'?'The agent is busy right now. Wait a minute and try again.':c==='not_configured'?'The agent is not set up yet. Please check back soon.':c==='network'?'Could not reach the agent. Check your connection and try again.':c==='not_granted'?'Sonarline needs your permission to answer. Allow it when prompted, then ask again.':e&&e.name==='AbortError'?'Stopped.':'Something went wrong reaching the agent. Please try again.')+'</p>';
