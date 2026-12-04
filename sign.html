@@ -1,0 +1,12 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign message</title>
+<style>body{font:16px system-ui;background:#111;color:#eee;padding:20px;max-width:600px;margin:auto}textarea{width:100%;height:120px;background:#222;color:#eee;border:1px solid #444;border-radius:8px;padding:8px;font:14px monospace;box-sizing:border-box}button{width:100%;padding:14px;margin:10px 0;border:0;border-radius:10px;background:#2563eb;color:#fff;font-size:16px}#out{word-break:break-all}</style></head><body>
+<h3>Sign a text message</h3><p>Paste the message, then tap Sign. This only signs text; it sends no transaction.</p>
+<textarea id="m"></textarea><button id="b">Connect &amp; Sign</button><p id="who"></p><textarea id="out" readonly placeholder="Signature appears here"></textarea><button id="c">Copy signature</button>
+<script>
+const $=id=>document.getElementById(id);
+$('b').onclick=async()=>{try{if(!window.ethereum)throw new Error('No wallet found. Open this page in your wallet browser.');
+const [a]=await ethereum.request({method:'eth_requestAccounts'});$('who').textContent='Signing as '+a;
+const msg=$('m').value;const hex='0x'+Array.from(new TextEncoder().encode(msg),x=>x.toString(16).padStart(2,'0')).join('');
+$('out').value=await ethereum.request({method:'personal_sign',params:[hex,a]})}catch(e){$('out').value='Error: '+(e.message||e)}};
+$('c').onclick=()=>{$('out').select();navigator.clipboard&&navigator.clipboard.writeText($('out').value)};
+</script></body></html>
