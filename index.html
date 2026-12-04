@@ -1158,7 +1158,7 @@ const age=t=>{if(!t)return'—';const d=(Date.now()-t)/864e5;return d<1?Math.max
 function stopToken(){clearInterval(tvTimer);clearInterval(trTimer);tvTimer=trTimer=null;tvCur=null;$('tvFrame').innerHTML=''}
 function openToken(h){const[,ds,pair]=h.split('/');if(!DSN[ds]||!/^0x[0-9a-fA-F]{40,64}$/.test(pair||'')){go('trending');return}
   if(tvCur===h)return;stopToken();tvCur=h;tvData=null;
-  const k=DSN[ds][1],row=(TREND[k]||[]).find(t=>String(t[6]).toLowerCase().includes(pair.toLowerCase()));tvRowImg=row?row[0]:null;
+  const k=DSN[ds][1],row=(TREND[k]||[]).find(t=>String(t[6]).toLowerCase().includes(pair.toLowerCase()));tvRowImg=row?row[0]:(SNRL_URL.endsWith(pair.toLowerCase())?'https://'+location.host+'/logos/brand-tile.png':null);
   const c=CH.find(x=>x[2]===k);$('tvChain').innerHTML=c?chOpt(c):esc(DSN[ds][0]);$('tvDex').textContent='';$('tvLive').innerHTML='';
   drawToken(row?{base:{symbol:row[2],name:row[1]},image:row[0],marketCap:row[3],volume:{h24:row[4]},priceChange:{h24:row[5]},_snap:1}:{base:{symbol:'…',name:''}});
   $('tvDs').href=`https://dexscreener.com/${ds}/${pair}`;
@@ -1175,7 +1175,7 @@ function openToken(h){const[,ds,pair]=h.split('/');if(!DSN[ds]||!/^0x[0-9a-fA-F]
   VIEWS.token.querySelector('.lpanel').scrollTop=0}
 function drawToken(d){tvData=d;const b=d.base||{},sym=b.symbol||'—';
   $('tvSym').textContent=sym;$('tvName').textContent=b.name&&b.name!==sym?b.name:'';
-  const isSl=String(b.address||'').toLowerCase()==='0x1f476fa1dbf0351d69fff0ba0a43ac780f9ccccc';
+  const isSl=['0x1f476fa1dbf0351d69fff0ba0a43ac780f9ccccc',SNRL_CA].includes(String(b.address||'').toLowerCase());
   const im=d.image||tvRowImg,img=isSl?'/logos/brand-tile.png':im&&/^https:/.test(im)?im:im?`/tokens/${im}.png`:null;
   $('tvImg').innerHTML=img?`<img class="tbg" src="${esc(img)}" alt="" aria-hidden="true" onerror="this.remove()"><img src="${esc(img)}" alt="">`:`<span class="tl">${esc(sym.slice(0,2))}</span>`;
   $('tvPrice').textContent=d.priceUsd?usd(d.priceUsd):'—';$('tvChg').outerHTML=`<span id="tvChg">${pct(d.priceChange&&d.priceChange.h24)}</span>`;
