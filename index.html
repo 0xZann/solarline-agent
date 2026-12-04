@@ -150,6 +150,7 @@ nav.top .right{margin-left:auto;display:flex;gap:10px;align-items:center}
 /* hero */
 .hero{padding-top:clamp(20px,4vw,48px);padding-bottom:clamp(16px,3vw,40px)}
 .hgrid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+.tca{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:18px;padding:8px 8px 8px 14px;border:1px solid var(--rule2);border-radius:14px;background:rgba(255,255,255,.03);width:fit-content;max-width:100%}.tca b{font-size:12px;font-weight:700;background:#fff;color:#000;border-radius:999px;padding:2px 9px}.tca code{font:13px/1.4 "JetBrains Mono",ui-monospace,monospace;color:var(--ink);word-break:break-all}.tca button,.tca a{font:600 12px/1 "Plus Jakarta Sans",system-ui,sans-serif;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--rule2);border-radius:999px;padding:7px 12px;cursor:pointer;text-decoration:none}.tca button:hover,.tca a:hover{background:rgba(255,255,255,.12)}.tca .cl{font-size:12px;color:var(--dim);flex-basis:100%;order:9}@media(max-width:480px){.tca code{font-size:11.5px}}
 .badge{display:inline-flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border-radius:999px;border:1px solid var(--rule2);background:rgba(255,255,255,.03);font-size:13px;color:var(--mute);text-decoration:none}
 .badge b{background:#fff;color:#000;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700}
 .hero h1{margin:16px 0 14px}
@@ -753,6 +754,7 @@ a.mkrow:hover{background:rgba(255,255,255,.03)}
       <p class="lede rv d2">Sonarline is an AI agent for on-chain research. Ask in plain English how smart money moves, what is trending on Elysium, or which narrative is heating up.</p>
       <div class="cta rv d3"><a class="btn p" href="/app/agent">Launch App</a><a class="btn g" href="#product">See it in action</a></div>
       <div class="fine rv d3"><span>No wallet needed for research</span><span>Answers in seconds</span><span>Built for traders and analysts</span></div>
+      <div class="tca rv d3"><b>$SNRL</b><code>0x9c07cc15cca72911503459f639dd04c9d0e23ac3</code><button type="button" data-ca="0x9c07cc15cca72911503459f639dd04c9d0e23ac3" class="cacp">Copy CA</button><a href="https://montramarkets.xyz/token/0x9c07cc15cca72911503459f639dd04c9d0e23ac3" target="_blank" rel="noopener">Trade on Montra</a><span class="cl">Official contract on Elysium. Any other Sonarline token is a copy.</span></div>
     </div>
     <div class="orbit rv d2" id="orbit" aria-hidden="true">
       <div class="sky" id="sky"></div>
@@ -849,7 +851,7 @@ a.mkrow:hover{background:rgba(255,255,255,.03)}
 
 <footer class="foot">
   <div class="fgrid">
-    <div><a class="logo" href="#top" style="padding:0"><img class="lg" src="/logos/brand-clear.png" alt="">Sonarline</a><p>An AI agent for on-chain research on Elysium.</p><div class="socs"><a class="xsoc" href="https://x.com/SonarlineHQ" target="_blank" rel="noopener"><span class="sic sx" aria-hidden="true">𝕏</span>@SonarlineHQ</a><a class="xsoc" href="https://t.me/Sonarline" target="_blank" rel="noopener"><span class="sic" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></span>Telegram</a></div></div>
+    <div><a class="logo" href="#top" style="padding:0"><img class="lg" src="/logos/brand-clear.png" alt="">Sonarline</a><p>An AI agent for on-chain research on Elysium.</p><p style="margin-top:8px;font-size:12px;word-break:break-all">$SNRL CA: <code style="font-family:'JetBrains Mono',monospace">0x9c07cc15cca72911503459f639dd04c9d0e23ac3</code></p><div class="socs"><a class="xsoc" href="https://x.com/SonarlineHQ" target="_blank" rel="noopener"><span class="sic sx" aria-hidden="true">𝕏</span>@SonarlineHQ</a><a class="xsoc" href="https://t.me/Sonarline" target="_blank" rel="noopener"><span class="sic" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></span>Telegram</a></div></div>
     <div><h4>Product</h4><a href="/app/agent">Launch App</a><a href="#product">Overview</a><a href="#features">Capabilities</a></div>
     <div><h4>Explore</h4><a href="#chains">Chains</a><a href="#trending">Trending</a><a href="#how">How it works</a></div>
     <div><h4>Follow</h4><a href="https://x.com/SonarlineHQ" target="_blank" rel="noopener">X (Twitter)</a><a href="https://t.me/Sonarline" target="_blank" rel="noopener">Telegram updates</a></div>
@@ -1413,6 +1415,7 @@ $('wBtn2').addEventListener('click',walletClick);
 $('wDisc').addEventListener('click',async()=>{await WALLET.disconnect();drawWallet();toast('Wallet disconnected.')});
 $('wCopy').addEventListener('click',()=>{try{navigator.clipboard.writeText(WALLET.address).then(()=>toast('Address copied.'),()=>{})}catch(e){}setWMenu(false)});
 document.addEventListener('click',e=>{if(!e.target.closest('#wctl'))setWMenu(false)});
+document.addEventListener('click',e=>{const b=e.target.closest('.cacp');if(!b)return;try{navigator.clipboard.writeText(b.dataset.ca).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy CA',1500)},()=>{})}catch(err){}});
 drawWallet();
 
 /* launch view: live when /api/config says the keys are set (Vercel env vars) */
