@@ -1191,7 +1191,8 @@ function openToken(h){const[,ds,pair]=h.split('/');if(!DSN[ds]||!/^0x[0-9a-fA-F]
   VIEWS.token.querySelector('.lpanel').scrollTop=0}
 function drawToken(d){tvData=d;const b=d.base||{},sym=b.symbol||'—';
   $('tvSym').textContent=sym;$('tvName').textContent=b.name&&b.name!==sym?b.name:'';
-  const im=d.image||tvRowImg,img=im&&/^https:/.test(im)?im:im?`/tokens/${im}.png`:null;
+  const isSl=String(b.address||'').toLowerCase()==='0x1f476fa1dbf0351d69fff0ba0a43ac780f9ccccc';
+  const im=d.image||tvRowImg,img=isSl?'/logos/brand-tile.png':im&&/^https:/.test(im)?im:im?`/tokens/${im}.png`:null;
   $('tvImg').innerHTML=img?`<img class="tbg" src="${esc(img)}" alt="" aria-hidden="true" onerror="this.remove()"><img src="${esc(img)}" alt="">`:`<span class="tl">${esc(sym.slice(0,2))}</span>`;
   $('tvPrice').textContent=d.priceUsd?usd(d.priceUsd):'—';$('tvChg').outerHTML=`<span id="tvChg">${pct(d.priceChange&&d.priceChange.h24)}</span>`;
   $('tvDex').textContent=d.dex?d.dex.replace(/[-_]/g,' '):'';$('tvDex').hidden=!d.dex;
