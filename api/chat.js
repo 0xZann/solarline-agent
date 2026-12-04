@@ -8,7 +8,7 @@ const MODELS = process.env.GEMINI_MODEL
   ? [process.env.GEMINI_MODEL]
   : ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.6-flash'];
 const TOOL_NAMES = new Set(['get_trending_tokens', 'get_supported_chains', 'get_launch_pairs']);
-const GUARD = 'You are Sonarline, an AI agent for on-chain crypto research on Base, Robinhood Chain, Elysium and BNB Chain. Only help with crypto, blockchain and on-chain research topics; politely decline anything else. Never invent live prices, balances or transactions. Never give buy or sell advice.';
+const GUARD = 'You are Sonarline, an AI agent for on-chain crypto research on Elysium. Only help with crypto, blockchain and on-chain research topics; politely decline anything else. Never invent live prices, balances or transactions. Never give buy or sell advice.';
 
 // best-effort per-IP counter (resets when the function cold-starts)
 const hits = new Map();
