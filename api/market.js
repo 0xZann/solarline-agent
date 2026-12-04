@@ -41,6 +41,21 @@ function shape(j, c, keepStables) {
   return out;
 }
 
+// Elysium: Montra public API (https://montramarkets.xyz/docs/api), no key, read-only.
+async function montra(list, term) {
+  const sort = { trending: 'trending', new: 'new', volume: 'volume' }[list] || 'trending';
+  const url = term
+    ? `https://api.montramarkets.xyz/api/tokens?search=${encodeURIComponent(term)}&limit=25`
+    : `https://api.montramarkets.xyz/api/tokens?sort=${sort}&limit=${sort === 'volume' ? 60 : 30}`;
+  const j = await getJSON(url);
+  return (j.tokens || []).map(t => ({
+    img: okImg(t.imageUrl), name: t.name || t.symbol, symbol: t.symbol, address: t.address || null,
+    price: num(t.priceUsd), mcap: num(t.marketCapUsd), vol: num(t.volume24hUsd), liq: null, holders: Number.isFinite(+t.holders) ? +t.holders : null,
+    chg: num(t.change24hPct), created: t.launchedAt ? new Date(t.launchedAt).toISOString() : null,
+    official: t.montra === 'official', url: `https://montramarkets.xyz/token/${t.address}`,
+  }));
+}
+
 module.exports = async (req, res) => {
   const q = req.query || {};
   const k = String(q.chain || '').toLowerCase();
@@ -49,6 +64,13 @@ module.exports = async (req, res) => {
   const list = ['trending', 'new', 'volume'].includes(q.list) ? q.list : 'trending';
   const term = String(q.q || '').trim().slice(0, 60);
   let tokens = null;
+  if (k === 'ely') {
+    try {
+      const out = await montra(list, term);
+      res.setHeader('Cache-Control', 'public, s-maxage=20, stale-while-revalidate=60');
+      return res.status(200).json({ chain: k, list: term ? 'search' : list, updated: new Date().toISOString(), source: 'Montra', tokens: out });
+    } catch (e) { /* fall back to GeckoTerminal below */ }
+  }
   for (const net of c.gt) {
     try {
       const url = term
