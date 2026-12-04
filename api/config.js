@@ -12,5 +12,7 @@ module.exports = (req, res) => {
     reownProjectId: projectId,
     elysiumRpc: process.env.ELYSIUM_RPC_URL || 'https://rpc.elysium.kinetiq.xyz',
     agentEnabled: !!process.env.GEMINI_API_KEY,
+    // LI.FI key for the swap widget. It runs in the browser, so it is visible to visitors by design.
+    lifiApiKey: process.env.LIFI_API_KEY || '',
   });
 };

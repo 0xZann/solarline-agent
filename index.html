@@ -685,6 +685,12 @@ a.mkrow:hover{background:rgba(255,255,255,.03)}
 .swload{height:520px;border:1px solid var(--rule);border-radius:20px;display:grid;place-items:center;color:var(--dim);font-size:14px;max-width:440px;margin:0 auto}
 @media(max-width:820px){.ahome{display:grid}}
 @media(max-width:640px){.mkrow{grid-template-columns:minmax(0,1fr) auto}.mkrow .hide-s{display:none}.mkhead h2,.swhead h2{font-size:34px}.atab{padding:8px 12px;font-size:13px}}
+.trow.pin,.mkrow.pin{background:linear-gradient(90deg,rgba(77,124,255,.13),rgba(77,124,255,.03) 55%,transparent);box-shadow:inset 3px 0 0 #4d7cff}
+.trow.pin .rk{color:#7ea6ff}
+.offb{font-style:normal;font:700 10px/1 "Space Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:#9db8ff;background:rgba(77,124,255,.16);border:1px solid rgba(77,124,255,.35);padding:3px 6px;border-radius:6px;margin-left:6px;vertical-align:2px}
+.soonp{display:inline-block;font:700 11px/1 "Space Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);border:1px solid var(--rule);background:rgba(255,255,255,.04);padding:6px 9px;border-radius:999px;white-space:nowrap}
+.soonr{cursor:default}
+.offd{color:#4d7cff;font-size:9px;vertical-align:1px}
 </style>
 </head>
 <body>
@@ -1079,7 +1085,15 @@ tabs.innerHTML=CH.map(c=>`<button type="button" role="tab" data-k="${c[2]}" aria
 tmenu.innerHTML=CH.map(c=>`<button type="button" role="option" data-k="${c[2]}">${chOpt(c)}</button>`).join('');
 function setMenu2(o){tmenu.hidden=!o;tselb.setAttribute('aria-expanded',String(o))}
 function pickChain(k){tchain=k;const c=CH.find(x=>x[2]===k);tselb.innerHTML=chOpt(c)+'<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';tabs.querySelectorAll('button').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.k===k)));tmenu.querySelectorAll('button').forEach(x=>x.setAttribute('aria-selected',String(x.dataset.k===k)));drawTrend()}
-const PREVV={};function drawTrend(){const pv=PREVV[tchain]||{};const nv={};$('trows').innerHTML=TREND[tchain].map((t,i)=>{const key=t[2]+'|'+t[6];nv[key]=t[3]+'|'+t[5];const chg=pv[key]&&pv[key]!==nv[key]?(t[3]>+pv[key].split('|')[0]?' fu':' fd'):'';const up=t[5]>=0;const isrc=t[0]?(/^https:/.test(t[0])?esc(t[0]):`/tokens/${t[0]}.png`):'';const img=t[0]?`<img class="tbg" src="${isrc}" alt="" aria-hidden="true" loading="lazy" onerror="this.remove()"><img src="${isrc}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'tl',textContent:this.dataset.s}))" data-s="${esc(t[2].slice(0,2))}">`:`<span class="tl">${esc(t[2].slice(0,2))}</span>`;const m=String(t[6]).match(/dexscreener\.com\/([a-z]+)\/(0x[0-9a-fA-F]+)/);const href=m?`/token/${m[1]}/${m[2]}`:esc(t[6]);return `<a class="trow${chg}" href="${href}"${m?'':' target="_blank" rel="noopener"'} style="animation-delay:${i*.05}s"><span class="rk">${i+1}</span><span class="tk"><span class="ti">${img}</span><span class="tn"><b>${esc(t[2])}</b><small>${esc(t[1])}</small></span></span><span class="num mc">${money(t[3])}<small class="show-s">Vol ${money(t[4])}</small></span><span class="num hide-s">${money(t[4])}</span><span class="num chg ${up?'up':'dn'}">${up?'▲':'▼'} ${Math.abs(t[5]).toLocaleString('en-US',{maximumFractionDigits:2})}%</span></a>`}).join('');PREVV[tchain]=nv}
+/* official $SONAR pinned on top: live on Base, coming soon elsewhere */
+const SONAR_PAIR='0x360b711f41a53ea3089141a928e153c7fa271df82bae7164ebca7debf676b82b';let SLV=null;
+const slImg='<img class="tbg" src="/logos/brand-tile.png" alt="" aria-hidden="true"><img src="/logos/brand-tile.png" alt="">';
+function pinTrow(k){const tk=`<span class="rk">★</span><span class="tk"><span class="ti">${slImg}</span><span class="tn"><b>SONAR</b><small>Sonarline · <span style="color:#9db8ff">Official</span></small></span></span>`;
+  if(k!=='base')return `<div class="trow pin soonr">${tk}<span class="num mc"><span class="soonp">Coming soon</span></span><span class="num hide-s"></span><span class="num"></span></div>`;
+  const v=SLV||{},c=v.priceChange&&v.priceChange.h24,up=+c>=0;
+  return `<a class="trow pin" href="/token/base/${SONAR_PAIR}">${tk}<span class="num mc">${v.marketCap?money(+v.marketCap):'—'}<small class="show-s">Vol ${v.volume&&v.volume.h24?money(+v.volume.h24):'—'}</small></span><span class="num hide-s">${v.volume&&v.volume.h24?money(+v.volume.h24):'—'}</span><span class="num chg ${c==null?'':up?'up':'dn'}">${c==null?'Live':(up?'▲':'▼')+' '+Math.abs(+c).toLocaleString('en-US',{maximumFractionDigits:2})+'%'}</span></a>`}
+async function loadSonar(){if(!location.protocol.startsWith('http'))return;try{const r=await fetch(`/api/token?chain=base&pair=${SONAR_PAIR}`,{cache:'no-store'});if(!r.ok)return;SLV=await r.json();drawTrend();if(typeof mkView==='function'&&atab==='market')mkView()}catch(e){}}
+const PREVV={};function drawTrend(){const pv=PREVV[tchain]||{};const nv={};$('trows').innerHTML=pinTrow(tchain)+TREND[tchain].filter(t=>String(t[2]).toUpperCase()!=='SONAR').map((t,i)=>{const key=t[2]+'|'+t[6];nv[key]=t[3]+'|'+t[5];const chg=pv[key]&&pv[key]!==nv[key]?(t[3]>+pv[key].split('|')[0]?' fu':' fd'):'';const up=t[5]>=0;const isrc=t[0]?(/^https:/.test(t[0])?esc(t[0]):`/tokens/${t[0]}.png`):'';const img=t[0]?`<img class="tbg" src="${isrc}" alt="" aria-hidden="true" loading="lazy" onerror="this.remove()"><img src="${isrc}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'tl',textContent:this.dataset.s}))" data-s="${esc(t[2].slice(0,2))}">`:`<span class="tl">${esc(t[2].slice(0,2))}</span>`;const m=String(t[6]).match(/dexscreener\.com\/([a-z]+)\/(0x[0-9a-fA-F]+)/);const href=m?`/token/${m[1]}/${m[2]}`:esc(t[6]);return `<a class="trow${chg}" href="${href}"${m?'':' target="_blank" rel="noopener"'} style="animation-delay:${i*.05}s"><span class="rk">${i+1}</span><span class="tk"><span class="ti">${img}</span><span class="tn"><b>${esc(t[2])}</b><small>${esc(t[1])}</small></span></span><span class="num mc">${money(t[3])}<small class="show-s">Vol ${money(t[4])}</small></span><span class="num hide-s">${money(t[4])}</span><span class="num chg ${up?'up':'dn'}">${up?'▲':'▼'} ${Math.abs(t[5]).toLocaleString('en-US',{maximumFractionDigits:2})}%</span></a>`}).join('');PREVV[tchain]=nv}
 tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(b)pickChain(b.dataset.k)});
 tselb.addEventListener('click',e=>{e.stopPropagation();setMenu2(tmenu.hidden)});
 tmenu.addEventListener('click',e=>{const b=e.target.closest('button');if(b){pickChain(b.dataset.k);setMenu2(false)}});
@@ -1089,7 +1103,7 @@ pickChain(tchain);radarLabels();
 const TMETA={},SNAPNOTE=$('tnote').textContent;
 function drawNote(){const m=TMETA[tchain];const ago=m?Math.max(0,Math.round((Date.now()-new Date(m.updated))/1000)):0;$('tnote').innerHTML=m?`<span class="live-dot"></span>Live · updated ${ago<60?ago+'s':Math.floor(ago/60)+'m '+(ago%60)+'s'} ago · refreshes every 45s · source ${esc(m.source)}. Not an endorsement. Always do your own research.`:esc(SNAPNOTE)}
 async function loadLive(k){try{const r=await fetch('/api/trending?chain='+k,{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j.tokens||!j.tokens.length)return;TREND[k]=j.tokens.map(t=>[t.img||null,String(t.name||t.symbol),String(t.symbol),+t.mcap||0,+t.vol||0,+t.chg||0,String(t.url)]);TMETA[k]={updated:j.updated,source:j.source};radarLabels();if(k===tchain){drawTrend();drawNote()}}catch(e){}}
-const loadAllLive=()=>CH.forEach(c=>loadLive(c[2]));
+const loadAllLive=()=>{CH.forEach(c=>loadLive(c[2]));loadSonar()};
 if(location.protocol.startsWith('http')){loadAllLive();setInterval(()=>{if(!document.hidden)loadAllLive()},45000);setInterval(()=>{if(TMETA[tchain])drawNote()},1000)}
 const _pick=pickChain;pickChain=k=>{_pick(k);drawNote()};
 
@@ -1216,7 +1230,7 @@ addEventListener('popstate',route);addEventListener('hashchange',()=>{if(VIEWS[v
 let atab='agent';
 function setTab(t){if(!APPT.includes(t))t='agent';atab=t;$('app').dataset.tab=t;document.querySelectorAll('#atabs .atab').forEach(a=>{const on=a.dataset.tab===t;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   if(t==='market')startMarket();else stopMarket();
-  if(t==='swap'||t==='bridge')openSwap(t);
+  if(t==='swap'||t==='bridge')openSwap(t);else setTimeout(warmSwap,1500);
   if(t==='agent')setTimeout(()=>$('ta').focus({preventScroll:true}),300);
   document.title=(t==='agent'?'Agent':t[0].toUpperCase()+t.slice(1))+' | Sonarline'}
 /* market */
@@ -1230,7 +1244,10 @@ function mkRows(list){if(!list)return'<div class="mkempty">Loading…</div>';if(
     return `<a class="mkrow" href="${href}"><span class="mktk"><span class="mkimg">${esc(sym.slice(0,2).toUpperCase())}${img}</span><span style="min-width:0"><b>${esc(sym)}</b><small>${esc(t.name&&t.name!==sym?t.name:'')}${ag?(t.name&&t.name!==sym?' · ':'')+ag+' old':''}</small></span></span><span class="n hide-s">${money0(t.liq)}</span><span class="n hide-s">${money0(t.vol)}</span><span class="n hide-s">${money0(t.mcap)}</span><span class="mkpx"><b>${mkPrice(t.price)}</b>${pct(t.chg)}</span></a>`}).join('')}
 function mkView(){const q=$('mkQ').value.trim();const key=q?`${mkChain}|q|${q.toLowerCase()}`:`${mkChain}|${mkList==='mcap'||mkList==='gainers'?'volume':mkList}`;let list=MKC[key];
   if(list&&!q){if(mkList==='mcap')list=[...list].sort((a,b)=>(b.mcap||0)-(a.mcap||0));if(mkList==='gainers')list=[...list].sort((a,b)=>(b.chg||0)-(a.chg||0))}
-  $('mkRows').innerHTML=mkRows(list)}
+  $('mkRows').innerHTML=(q?'':mkPin())+mkRows(list&&list.filter(t=>String(t.symbol).toUpperCase()!=='SONAR'))}
+function mkPin(){const im='<span class="mkimg"><img src="/logos/brand-tile.png" alt=""></span>';const tk=`<span class="mktk">${im}<span style="min-width:0"><b>SONAR <em class="offb">Official</em></b><small>Sonarline</small></span></span>`;
+  if(mkChain!=='base')return `<div class="mkrow pin">${tk}<span class="n hide-s"></span><span class="n hide-s"></span><span class="n hide-s"></span><span class="mkpx"><span class="soonp">Coming soon</span></span></div>`;
+  const v=SLV||{};return `<a class="mkrow pin" href="/token/base/${SONAR_PAIR}">${tk}<span class="n hide-s">${money0(v.liquidityUsd)}</span><span class="n hide-s">${money0(v.volume&&v.volume.h24)}</span><span class="n hide-s">${money0(v.marketCap)}</span><span class="mkpx"><b>${mkPrice(v.priceUsd)}</b>${v.priceChange?pct(v.priceChange.h24):'<span class="chg">Live</span>'}</span></a>`}
 async function mkLoad(force){if(!location.protocol.startsWith('http')){$('mkRows').innerHTML='<div class="mkempty">Live market data loads on the deployed site.</div>';return}
   const q=$('mkQ').value.trim();const api=q?'':(mkList==='mcap'||mkList==='gainers'?'volume':mkList);const key=q?`${mkChain}|q|${q.toLowerCase()}`:`${mkChain}|${api}`;
   if(!MKC[key])mkView();const seq=++mkSeq;$('mkR').classList.add('spin');
@@ -1238,19 +1255,22 @@ async function mkLoad(force){if(!location.protocol.startsWith('http')){$('mkRows
     if(!r.ok){if(!MKC[key])$('mkRows').innerHTML='<div class="mkempty">Market data is not available for this chain right now. Try again in a moment.</div>';return}
     const j=await r.json();if(seq!==mkSeq)return;MKC[key]=j.tokens||[];mkView();$('mkLive').innerHTML=`<span class="live-dot"></span>Live · ${new Date(j.updated).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}`}
   catch(e){}finally{if(seq===mkSeq)$('mkR').classList.remove('spin')}}
-function startMarket(){mkLoad();clearInterval(mkTimer);mkTimer=setInterval(()=>{if(!document.hidden&&atab==='market'&&inApp)mkLoad(true)},30000)}
+function startMarket(){mkLoad();loadSonar();clearInterval(mkTimer);mkTimer=setInterval(()=>{if(!document.hidden&&atab==='market'&&inApp){mkLoad(true);loadSonar()}},30000)}
 function stopMarket(){clearInterval(mkTimer);mkTimer=null}
 $('mkCh').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mkChain=b.dataset.k;$('mkCh').querySelectorAll('button').forEach(x=>x.setAttribute('aria-selected',String(x===b)));mkLoad()});
 $('mkL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mkList=b.dataset.l;$('mkL').querySelectorAll('button').forEach(x=>x.setAttribute('aria-selected',String(x===b)));if($('mkQ').value){$('mkQ').value=''}mkLoad()});
 $('mkQ').addEventListener('input',()=>{clearTimeout(mkQt);mkQt=setTimeout(()=>mkLoad(),400)});
 $('mkR').addEventListener('click',()=>mkLoad(true));
 /* swap and bridge: LI.FI widget, loaded only when opened */
-let swP=null,swPid='';
+let swP=null,swPid='',swKey='',swPre=false;
+const SW_ENTRY='/swap/swap-C6ZYZHUK.js',SW_PRE=['dist-H5OAYA4O.js','core-T7J5V4HA.js','dist-CLR4HVFX.js','w3m-modal-NT4AFFN7.js','chunk-46MH5VFA.js','chunk-KEHXL7ZM.js'];
+const idle=f=>('requestIdleCallback' in window)?requestIdleCallback(f,{timeout:2000}):setTimeout(f,600);
+function loadSwap(){if(!swP)swP=Promise.all([fetch('/api/config',{cache:'no-store'}).then(r=>r.ok?r.json():{}).then(j=>{swPid=j.reownProjectId||'';swKey=j.lifiApiKey||''}).catch(()=>{}),import(SW_ENTRY)]).catch(e=>{swP=null;throw e});return swP}
+function warmSwap(){if(!location.protocol.startsWith('http')||swP)return;const c=navigator.connection;if(c&&(c.saveData||/2g/.test(c.effectiveType||'')))return;idle(()=>loadSwap().catch(()=>{}))}
+function preWallet(){if(swPre)return;swPre=true;idle(()=>SW_PRE.forEach(f=>{const l=document.createElement('link');l.rel='modulepreload';l.href='/swap/'+f;document.head.appendChild(l)}))}
 function openSwap(t){$('swT').textContent=t==='bridge'?'Bridge':'Swap';$('swS').textContent=t==='bridge'?'Move tokens between Base, Robinhood Chain, Elysium and BNB Chain in one step.':'Trade tokens on Base, Robinhood Chain, Elysium and BNB Chain at the best route.';
   if(!location.protocol.startsWith('http')){$('swMount').innerHTML='<div class="swload">Swap loads on the deployed site.</div>';return}
-  if(!swP)swP=(async()=>{try{const r=await fetch('/api/config',{cache:'no-store'});if(r.ok)swPid=(await r.json()).reownProjectId||''}catch(e){}await import('/swap/swap.js')})().catch(e=>{swP=null;throw e});
-  swP.then(()=>{if(atab===t)window.SonarSwap.mount($('swMount'),t,swPid)}).catch(()=>{$('swMount').innerHTML='<div class="swload">Swap could not load. Check your connection and try again.</div>'})}
-
+  loadSwap().then(()=>{if(atab===t){window.SonarSwap.mount($('swMount'),t,swPid,swKey);preWallet()}}).catch(()=>{$('swMount').innerHTML='<div class="swload">Swap could not load. Check your connection and try again.</div>'})}
 /* ===== agent ===== */
 const MODES=[['smart','Smart money','Focus on smart money behaviour: fund and top-trader wallets, accumulation and distribution, exchange net flows.'],['narr','Narratives','Focus on narratives and sector rotation, and how on-chain activity confirms or contradicts them.'],['launch','Launch prep','Focus on helping the user prepare a fair, transparent token launch on Base, Robinhood Chain, Elysium or BNB Chain: naming, supply and liquidity basics, locking liquidity, avoiding rug-pull red flags, community and disclosure. Token deployment happens in the Sonarline Launchpad view through Clanker v5, from the wallet of the user; you cannot deploy tokens from chat. Never promise price or returns.']];
 const SUGG={smart:[['Spot accumulation','How do I tell if smart money is buying a token?'],['Exchange inflows','What does a large exchange inflow usually mean?'],['Follow a fund','How should I track a fund wallet without copying blindly?'],['Distribution','What are signs a big holder is quietly selling?']],launch:[['Pre-launch checklist','Give me a checklist before launching a token.'],['Pick a chain','Base, Robinhood Chain, Elysium or BNB Chain: how should I choose where to launch?'],['Avoid looking like a rug','What makes a new token look trustworthy to buyers?'],['Liquidity basics','How much liquidity should a new token start with, and should it be locked?']],narr:[['Rotation','How do I see sector rotation on-chain?'],['Confirm a narrative','How do I check if on-chain data supports a narrative?'],['New chains','What on-chain metrics show a new chain is gaining users?'],['Stablecoin flows','What do stablecoin flows into a chain tell me?']]};
