@@ -517,6 +517,7 @@ body.launch-live .livetag{display:inline-flex}
 .carow{display:flex;align-items:center;gap:10px}.carow code{flex:1;min-width:0;padding:11px 14px;border-radius:12px;background:#0a0a0a;border:1px solid var(--rule2);font:14px "Space Mono",monospace;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .calinks{display:flex;flex-wrap:wrap;gap:8px 16px}.calinks a{font-size:13px;color:var(--mute);text-decoration:none}.calinks a:hover{color:var(--ink)}
 .canote{font-size:12px;color:var(--dim)}
+.casec{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px 14px;margin:2px 0;padding:10px 0;border-top:1px solid rgba(255,255,255,.08);border-bottom:1px solid rgba(255,255,255,.08)}.casec span{font-size:13px;color:var(--mute)}.casec span::before{content:'\2713';color:#4ade80;margin-right:7px;font-weight:700}
 /* token view */
 .tvw{max-width:1100px;margin:0 auto;padding:22px max(3vw,16px) 40px;display:grid;gap:14px}
 .tvhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
@@ -763,7 +764,9 @@ a.mkrow:hover{background:rgba(255,255,255,.03)}
         <div class="cah"><img src="/logos/brand-tile.png" alt=""><b>$SONAR</b><span class="calive"><span class="live-dot"></span>Live on Base</span></div>
         <div class="carow"><code id="caTxt" title="0x1f476fa1dbf0351d69fff0ba0a43ac780f9ccccc">0x1f476f…9ccccc</code><button type="button" class="btn g sm" id="caCopy" data-ca="0x1f476fa1dbf0351d69fff0ba0a43ac780f9ccccc">Copy CA</button></div>
         <div class="calinks"><a href="https://www.clanker.world/clanker/0x1f476fa1dbf0351d69fff0ba0a43ac780f9ccccc" target="_blank" rel="noopener">Clanker ↗</a><a href="https://dexscreener.com/base/0x360b711f41a53ea3089141a928e153c7fa271df82bae7164ebca7debf676b82b" target="_blank" rel="noopener">DexScreener ↗</a><a href="https://basescan.org/token/0x1f476fa1dbf0351d69fff0ba0a43ac780f9ccccc" target="_blank" rel="noopener">BaseScan ↗</a><a href="/token/base/0x360b711f41a53ea3089141a928e153c7fa271df82bae7164ebca7debf676b82b">Chart</a></div>
-        <small class="canote">This is the only official Sonarline contract address.</small>
+        <div class="casec" aria-label="Contract safety"><span>Verified source code</span><span>Ownership renounced</span><span>No mint function</span><span>0% buy/sell tax</span><span>No blacklist or pause</span><span>Launched via Clanker</span></div>
+        <div class="calinks"><a href="https://gopluslabs.io/token-security/8453/0x1f476fa1dbf0351d69fff0ba0a43ac780f9ccccc" target="_blank" rel="noopener">GoPlus scan ↗</a><a href="https://basescan.org/address/0x1f476fa1dbf0351d69fff0ba0a43ac780f9ccccc#code" target="_blank" rel="noopener">Contract code ↗</a></div>
+        <small class="canote">This is the only official Sonarline contract address. New tokens can show a wallet warning until security providers review them; check the scans above yourself.</small>
       </div>
 </div></section>
 
