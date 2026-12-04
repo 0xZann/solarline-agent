@@ -831,7 +831,7 @@ a.mkrow:hover{background:rgba(255,255,255,.03)}
     <div class="rv d1">
       <details open><summary>Does Sonarline read live blockchain data?</summary><p>Not yet. Today it explains on-chain behaviour and analyses anything you paste: transactions, addresses, holder lists. Live chain feeds are on the roadmap.</p></details>
       
-      <details><summary>Which chains are supported?</summary><p>Sonarline is built for Elysium. Bridge lets you move funds into Elysium from Base, Robinhood Chain or BNB Chain.</p></details>
+      <details><summary>Which chains are supported?</summary><p>Sonarline is built for Elysium. Bridge lets you move funds between Base and Elysium.</p></details>
       <details><summary>What should I ask it?</summary><p>What is trending on Elysium, how to read smart money flows, which narratives are heating up.</p></details>
       
       <details><summary>Is this financial advice?</summary><p>No. Sonarline is a research tool. Always verify on a block explorer and make your own decisions.</p></details>
@@ -1242,7 +1242,7 @@ $('mkQ').addEventListener('input',()=>{clearTimeout(mkQt);mkQt=setTimeout(()=>mk
 $('mkR').addEventListener('click',()=>mkLoad(true));
 /* swap and bridge: LI.FI widget, loaded only when opened */
 let swP=null,swPid='',swKey='',swPre=false;
-const SW_ENTRY='/swap/swap-ely-1.js',SW_PRE=['dist-H5OAYA4O.js','core-T7J5V4HA.js','dist-CLR4HVFX.js','w3m-modal-NT4AFFN7.js','chunk-46MH5VFA.js','chunk-KEHXL7ZM.js'];
+const SW_ENTRY='/swap/swap-ely-2.js',SW_PRE=['dist-H5OAYA4O.js','core-T7J5V4HA.js','dist-CLR4HVFX.js','w3m-modal-NT4AFFN7.js','chunk-46MH5VFA.js','chunk-KEHXL7ZM.js'];
 const idle=f=>('requestIdleCallback' in window)?requestIdleCallback(f,{timeout:2000}):setTimeout(f,600);
 const SWDBG=/[?&]debug=1/.test(location.search);
 async function lifiProbe(key){const h={'x-lifi-integrator':'sonarline-agent'};if(key)h['x-lifi-api-key']=key;try{const r=await fetch('https://li.quest/v1/chains?chainTypes=EVM',{headers:h});if(!r.ok)return 'HTTP '+r.status;const j=await r.json();return (j.chains||[]).length+' chains'}catch(e){return 'ERR '+(e&&e.message||e)}}
@@ -1251,7 +1251,7 @@ function loadSwap(){if(!swP)swP=Promise.all([fetch('/api/config',{cache:'no-stor
     if(SWDBG){const a=await lifiProbe(String(j.lifiApiKey||'').trim()),b=await lifiProbe('');const d=document.createElement('p');d.id='swdbg';d.className='swnote';d.textContent=`debug · with key: ${a} · without key: ${b} · using key: ${swKey?'yes':'no'}`;$('pSwap').querySelector('.sw').appendChild(d)}}).catch(()=>{}),import(SW_ENTRY)]).catch(e=>{swP=null;throw e});return swP}
 function warmSwap(){if(!location.protocol.startsWith('http')||swP)return;const c=navigator.connection;if(c&&(c.saveData||/2g/.test(c.effectiveType||'')))return;idle(()=>loadSwap().catch(()=>{}))}
 function preWallet(){if(swPre)return;swPre=true;idle(()=>SW_PRE.forEach(f=>{const l=document.createElement('link');l.rel='modulepreload';l.href='/swap/'+f;document.head.appendChild(l)}))}
-function openSwap(t){$('swT').textContent=t==='bridge'?'Bridge':'Swap';$('swS').textContent=t==='bridge'?'Move tokens into Elysium from Base, Robinhood Chain or BNB Chain in one step.':'Trade tokens on Elysium at the best route.';
+function openSwap(t){$('swT').textContent=t==='bridge'?'Bridge':'Swap';$('swS').textContent=t==='bridge'?'Move tokens between Base and Elysium in one step.':'Trade tokens on Elysium at the best route.';
   if(!location.protocol.startsWith('http')){$('swMount').innerHTML='<div class="swload">Swap loads on the deployed site.</div>';return}
   loadSwap().then(()=>{if(atab===t){window.SonarSwap.mount($('swMount'),t,swPid,swKey);preWallet()}}).catch(()=>{$('swMount').innerHTML='<div class="swload">Swap could not load. Check your connection and try again.</div>'})}
 /* ===== agent ===== */
