@@ -58,12 +58,17 @@ module.exports = async (req, res) => {
   if (tools.length) payload.tools = [{ functionDeclarations: tools }];
 
   let last = { status: 500, error: 'upstream_error' };
+  const started = Date.now();
   for (const model of MODELS) {
+    const left = 45000 - (Date.now() - started);
+    if (left < 4000) break; // no time for another model
+    const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), Math.min(15000, left));
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify(payload),
+        signal: ctl.signal,
       });
       const j = await r.json().catch(() => ({}));
       if (r.ok) {
@@ -72,10 +77,10 @@ module.exports = async (req, res) => {
         return res.status(200).json({ content, model });
       }
       last = { status: r.status === 429 ? 429 : 502, error: r.status === 429 ? 'rate_limited' : 'upstream_error', detail: j.error && j.error.message };
-      if (![404, 429, 503].includes(r.status)) break; // only fall back to the next model on these
+      if (![404, 429, 500, 503].includes(r.status)) break; // only fall back to the next model on these
     } catch (e) {
-      last = { status: 502, error: 'upstream_error' };
-    }
+      last = e && e.name === 'AbortError' ? { status: 504, error: 'timeout' } : { status: 502, error: 'upstream_error' };
+    } finally { clearTimeout(timer); }
   }
   if (newTurn) rec.q = Math.max(0, rec.q - 1);
   return res.status(last.status).json(last);
