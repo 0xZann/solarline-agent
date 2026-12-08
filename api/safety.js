@@ -64,9 +64,16 @@ module.exports = async (req, res) => {
       liq < 1000 ? 'Very thin: a small sell can move the price a lot.' : liq < 10000 ? 'Thin: expect big price moves on larger trades.' : 'Enough depth for small and mid-size trades.');
   } else add('liquidity', 'Pool liquidity', 'Unknown', 'info', 'DexScreener has no liquidity figure for this pool yet.');
 
+  // Montra launches: the hook puts the whole supply in one pool position with no function to take it out,
+  // and the token has no owner, mint, pause or blacklist (montramarkets.xyz/docs/launching).
+  const montraLaunch = !!(m.launchTx || m.launchBlock);
+  if (montraLaunch) {
+    add('lplock', 'Launch liquidity', 'Locked for good', 'ok', 'Launched on Montra: the pool position has no function to withdraw it, so the creator cannot pull it.');
+    add('contract', 'Token contract', 'No owner, no mint', 'ok', 'Montra standard token: no owner, no minting, no pause or blacklist.');
+  }
   if (typeof m.liquiditySealed === 'boolean')
-    add('sealed', 'Liquidity sealed', m.liquiditySealed ? 'Yes' : 'No', m.liquiditySealed ? 'ok' : 'warn',
-      m.liquiditySealed ? 'Montra reports the launch liquidity as sealed.' : 'Montra reports the launch liquidity as not sealed.');
+    add('sealed', 'Outside liquidity', m.liquiditySealed ? 'Not accepted' : 'Accepted', 'info',
+      m.liquiditySealed ? 'The pool refuses liquidity from other providers.' : 'Other providers can add liquidity to this pool too.');
 
   // creator
   if (creator && creatorBal != null && supply > 0n) {
@@ -82,9 +89,9 @@ module.exports = async (req, res) => {
   const fee = num(m.totalFeePips);
   if (fee != null) {
     const f = fee / 10000;
-    const unlocked = m.pool && m.pool.feeLocked === false;
-    add('fee', 'Trading fee', f.toFixed(2) + '% per trade' + (unlocked ? ', not locked' : ''), f > 5 ? 'risk' : unlocked ? 'warn' : 'ok',
-      (f > 5 ? 'High fee for every buy and sell. ' : '') + (unlocked ? 'Montra reports the pool fee is not locked, so it may change later.' : 'Montra reports the pool fee as locked.'));
+    const fixed = m.pool && m.pool.feeFixed === true;
+    add('fee', 'Trading fee', f.toFixed(2) + '% per trade' + (fixed ? ', fixed' : ''), f > 5 ? 'risk' : f > 3 ? 'warn' : 'ok',
+      (f > 5 ? 'High fee on every buy and sell. ' : '') + (montraLaunch ? (fixed ? 'The fee is fixed for good.' : 'On Montra a fee can only be lowered, never raised.') : 'Same fee on buys and sells.'));
   }
 
   // holders, age, activity
