@@ -2,13 +2,15 @@
 // Set GEMINI_API_KEY in Vercel > Settings > Environment Variables.
 // Optional: GEMINI_MODEL (default tries gemini-3.5-flash-lite, then gemini-3.1-flash-lite, then gemini-3.6-flash)
 // Optional: DAILY_LIMIT (default 15 questions per visitor per day)
+// $SNRL holders get HOLDER_DAILY_LIMIT (default 50), checked on-chain in api/_holder.js
 
 const DAILY = parseInt(process.env.DAILY_LIMIT || '15', 10);
+const holder = require('./_holder');
 const MODELS = process.env.GEMINI_MODEL
   ? [process.env.GEMINI_MODEL]
   : ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.6-flash'];
-const TOOL_NAMES = new Set(['get_trending_tokens', 'get_supported_chains', 'get_launch_pairs', 'prepare_swap', 'prepare_bridge', 'prepare_send']);
-const GUARD = 'You are Sonarline, an AI agent for on-chain crypto research on Elysium. Only help with crypto, blockchain and on-chain research topics; politely decline anything else. Never invent live prices, balances or transactions. Never give buy or sell advice. You can prepare swaps, bridges and sends for the user to review, but you never move funds yourself. Only discuss Elysium. If asked about research on another chain, politely say Sonarline focuses on Elysium; bridging into or out of Elysium from Ethereum, Base or Robinhood Chain is the only exception.';
+const TOOL_NAMES = new Set(['search_tokens', 'get_market_list', 'get_token_activity', 'get_trending_tokens', 'get_supported_chains', 'get_launch_pairs', 'prepare_swap', 'prepare_bridge', 'prepare_send']);
+const GUARD = 'You are Sonarline, an AI agent for on-chain crypto research on Elysium. Only help with crypto, blockchain and on-chain research topics; politely decline anything else. Never invent live prices, balances or transactions; only quote market figures returned by your tools. Never give buy or sell advice. You can prepare swaps, bridges and sends for the user to review, but you never move funds yourself. Only discuss Elysium. If asked about research on another chain, politely say Sonarline focuses on Elysium; bridging into or out of Elysium from Ethereum, Base or Robinhood Chain is the only exception.';
 
 // best-effort per-IP counter (resets when the function cold-starts)
 const hits = new Map();
@@ -39,8 +41,10 @@ module.exports = async (req, res) => {
   const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'x').split(',')[0].trim();
   const k = ip + '|' + day();
   const rec = hits.get(k) || { q: 0, calls: 0 };
-  if (newTurn && rec.q >= DAILY) return res.status(429).json({ error: 'daily_limit', limit: DAILY });
-  if (rec.calls >= DAILY * 5) return res.status(429).json({ error: 'daily_limit', limit: DAILY });
+  let limit = DAILY;
+  if (body.holder) { try { const h = await holder.check(body.holder); if (h.ok) limit = Math.max(DAILY, h.limit); } catch { /* fall back to the normal limit */ } }
+  if (newTurn && rec.q >= limit) return res.status(429).json({ error: 'daily_limit', limit });
+  if (rec.calls >= limit * 5) return res.status(429).json({ error: 'daily_limit', limit });
   if (newTurn) rec.q++;
   rec.calls++;
   hits.set(k, rec);
