@@ -1170,7 +1170,12 @@ else{lock();const dio=new IntersectionObserver(es=>es.forEach(e=>{const v=e.isIn
 
 /* smooth scroll */
 let lenis=null;
-if(!RM&&window.Lenis){try{lenis=new Lenis({lerp:.16,smoothWheel:true,wheelMultiplier:1.05});const raf=t=>{lenis.raf(t);requestAnimationFrame(raf)};requestAnimationFrame(raf)}catch(e){lenis=null}}
+/* wallet popups (Reown / WalletConnect modal) are added to <body> later: let them scroll on their own */
+const WALLET_UI=/^(W3M|APPKIT|WUI|WCM)-/;
+const markWalletUI=n=>{if(n&&n.nodeType===1&&WALLET_UI.test(n.nodeName)&&!n.hasAttribute('data-lenis-prevent'))n.setAttribute('data-lenis-prevent','')};
+document.querySelectorAll('body > *').forEach(markWalletUI);
+new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(markWalletUI))).observe(document.body,{childList:true});
+if(!RM&&window.Lenis){try{lenis=new Lenis({lerp:.16,smoothWheel:true,wheelMultiplier:1.05,prevent:n=>WALLET_UI.test(n.nodeName||'')});const raf=t=>{lenis.raf(t);requestAnimationFrame(raf)};requestAnimationFrame(raf)}catch(e){lenis=null}}
 const goTo=id=>{const el=id==='top'?0:document.getElementById(id);if(el===null)return;if(lenis)lenis.scrollTo(el,{offset:id==='top'?0:-70});else if(el===0)scrollTo({top:0,behavior:'smooth'});else el.scrollIntoView({behavior:RM?'auto':'smooth'})};
 
 /* reveal */
