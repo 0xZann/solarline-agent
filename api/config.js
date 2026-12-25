@@ -1,7 +1,8 @@
 // Sonarline Agent: public launchpad settings, read from Vercel environment variables.
 // REOWN_PROJECT_ID (public by design), PINATA_JWT (secret, only checked for presence here),
-// LAUNCH_ENABLED ("false" turns the launchpad off), ELYSIUM_RPC_URL (optional).
+// LAUNCH_ENABLED ("false" turns the launchpad off), SNRL_CA (token contract).
 const store = require('./_store');
+const { SNRL } = require('./_dex');
 module.exports = (req, res) => {
   const projectId = process.env.REOWN_PROJECT_ID || '';
   const hasUpload = !!process.env.PINATA_JWT;
@@ -11,7 +12,8 @@ module.exports = (req, res) => {
     walletEnabled: !!projectId,
     launchEnabled: !!projectId && hasUpload && !off,
     reownProjectId: projectId,
-    elysiumRpc: process.env.ELYSIUM_RPC_URL || 'https://rpc.elysium.kinetiq.xyz',
+    // official $SNRL contract on Robinhood Chain; empty until SNRL_CA is set in Vercel
+    snrlCa: SNRL,
     agentEnabled: !!process.env.GEMINI_API_KEY,
     // Telegram alerts: shown only when the bot, Redis and both secrets are set
     telegramBot: store.ready && process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_WEBHOOK_SECRET && process.env.CRON_SECRET && /^\w{5,32}$/.test(process.env.TELEGRAM_BOT_NAME || '') ? process.env.TELEGRAM_BOT_NAME : '',

@@ -1,20 +1,12 @@
-// Sonarline Agent: live trending tokens per chain (no API key needed).
-// GET /api/trending?chain=base|hood|ely|bnb
+// Sonarline Agent: live trending tokens on Robinhood Chain (no API key needed).
+// GET /api/trending?chain=hood
 // 1) GeckoTerminal trending pools for the chain  2) fallback: DexScreener live numbers for a known pair list
 // Cached at Vercel's edge for 2 minutes so the free upstream limits are never hit.
 
-const CHAINS = {
-  base: { gt: ['base'], ds: 'base' },
-  hood: { gt: ['robinhood', 'robinhood-chain'], ds: 'robinhood' },
-  ely:  { gt: ['elysium', 'kinetiq-elysium'], ds: 'elysium' },
-  bnb:  { gt: ['bsc'], ds: 'bsc' },
-};
+const CHAINS = { hood: { gt: ['robinhood'], ds: 'robinhood' } };
 // fallback pair lists (DexScreener pair ids), from the 3 Dec 2026 snapshot
 const PAIRS = {
-  base: ['0xcc68cb8b514a2216d2eece3a0e8597ce483610eb','0x47006dcfc5aa14b577d3d2a0e39f72046bf4c054','0xd9edc75a3a797ec92ca370f19051babebfb2edee','0x7692acc1cdd771d09ebcae3663e1843b2911bec7','0x9c087eb773291e50cf6c6a90ef0f4500e349b903'],
   hood: ['0x5291cfd042d8a771a510534ee31090bc4f4dc72724871e8f321aecfd12332a9a','0xc4a21f9d6485fc5893dd4a491b320a83daf4da1d','0x4030f646babe7643c33ee0b9a5123e04ee97a8820a26d0d9dec8b0265f31170d','0x5132006c8312109dfbde5fd6364aba8c52bdfb99c75f93e820c599ce5cf2edb0','0xff7b3bd2db34d9ed8160e6dedf1d448777abaa1fa6fc8a31144930a1a656fd92'],
-  ely:  ['0x8e0919ce529292c407a8b350b04cafffafc820b734821ff01060f6d16f851083','0x37a99c5c3fb3f8431e718494fed8746c856de1c6a61f8cd96aa145cf3f1bc9a5','0x219a88bc2e7878308f2be4dbc31d2cbf696f4437db8658ef8f692193ed02e998','0x69c6e1ab4d3b4a6d7810c6c383e429570b7147c0','0x87f04c2b3be96082a868a09a9d63491a26b38f94'],
-  bnb:  ['0x3afdb36374302d5f34948f6e331fee08f9623776','0xd9ca33d1da25d950d702eb94cf1e7c48ad14a2a2','0xab058332a7279f1e64162be08f59ac0cd9601759','0x13b86fcf85c9c8f5c36593822d216b8893c25450','0x8c78b7cf85ae6c9781aa5a1e269662b299a43998'],
 };
 const SKIP = new Set(['WETH','ETH','WBNB','BNB','USDC','USDT','USDG','WHYPE','HYPE','DAI','USDE','USD1','FDUSD','CBBTC','WBTC','BTCB']);
 const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };

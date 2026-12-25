@@ -1,133 +1,105 @@
-// Sonarline: red-flag check for one Elysium token.
+// Sonarline: red-flag check for one Robinhood Chain token.
 // GET /api/safety?address=0x<token>
-// Data: Montra token API (launch, fees, liquidity seal, holders, trades), DexScreener (pool liquidity),
-// and one balanceOf call on the Elysium RPC for the creator's share of supply.
+// Data: GoPlus (contract scan, taxes, holders, LP), DexScreener (pools, volume, age), Blockscout (holder list fallback).
 // It reports signals, never a "safe" verdict.
-
-const RPC = process.env.ELYSIUM_RPC_URL || 'https://rpc.elysium.kinetiq.xyz';
-const SNRL = '0x9c07cc15cca72911503459f639dd04c9d0e23ac3';
-const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
-
-async function getJSON(url, opt = {}) {
-  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 7000);
-  try {
-    const r = await fetch(url, { ...opt, headers: { accept: 'application/json', ...(opt.headers || {}) }, signal: ctl.signal });
-    if (!r.ok) throw new Error('status ' + r.status);
-    return await r.json();
-  } finally { clearTimeout(t); }
-}
-
-async function balanceOf(token, who) {
-  const j = await getJSON(RPC, {
-    method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to: token, data: '0x70a08231' + who.slice(2).toLowerCase().padStart(64, '0') }, 'latest'] }),
-  });
-  if (j.error) throw new Error(j.error.message || 'rpc error');
-  return BigInt(j.result && j.result !== '0x' ? j.result : '0x0');
-}
-
-const pct = (part, whole) => whole > 0n ? Number((part * 1000000n) / whole) / 10000 : null; // 4 decimals
+const { EXPLORER, SNRL, num, getJSON, pools, liq } = require('./_dex');
 const usd = n => n == null ? '—' : '$' + (n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : n.toFixed(n < 10 ? 2 : 0));
+const yes = v => String(v) === '1', known = v => v === '0' || v === '1' || v === 0 || v === 1;
+const POOL_MANAGER = '0x8366a39cc670b4001a1121b8f6a443a643e40951'; // Uniswap v4: holds every v4 pool's tokens
+const BURN = /^0x0{40}$|^0x0{36}dead$/;
+
+async function holdersOf(address, supply) { // Blockscout fallback
+  const j = await getJSON(`${EXPLORER}/api/v2/tokens/${address}/holders`);
+  return (j.items || []).map(h => ({ address: h.address && h.address.hash, percent: supply ? Number(h.value) / supply : null, pool: /pool/i.test(h.address && h.address.name || '') }));
+}
 
 module.exports = async (req, res) => {
   const address = String(req.query?.address || '').trim().toLowerCase();
   if (!/^0x[0-9a-f]{40}$/.test(address)) return res.status(400).json({ error: 'bad_address' });
-
-  let m;
-  try { m = await getJSON('https://api.montramarkets.xyz/api/tokens/' + address); }
-  catch (e) { res.setHeader('Cache-Control', 'no-store'); return res.status(e.message === 'status 404' ? 404 : 502).json({ error: e.message === 'status 404' ? 'not_found' : 'upstream_unavailable' }); }
-
-  const pool = /^0x[0-9a-fA-F]{64}$/.test(m.poolId || '') ? m.poolId : null;
-  const supply = (() => { try { return BigInt(String(m.supply || '0')); } catch { return 0n; } })();
-  const creator = /^0x[0-9a-fA-F]{40}$/.test(m.creator || '') ? m.creator.toLowerCase() : null;
-
-  const [dex, creatorBal, top] = await Promise.all([
-    pool ? getJSON(`https://api.dexscreener.com/latest/dex/pairs/elysium/${pool}`).then(j => (j.pairs && j.pairs[0]) || j.pair || null).catch(() => null) : null,
-    creator ? balanceOf(address, creator).catch(() => null) : null,
-    getJSON(`https://api.montramarkets.xyz/api/tokens/${address}/holders?limit=10`).catch(() => null),
+  const [g0, ps0] = await Promise.all([
+    getJSON('https://api.gopluslabs.io/api/v1/token_security/4663?contract_addresses=' + address).then(j => (j.result && (j.result[address] || Object.values(j.result)[0])) || {}).catch(() => null),
+    pools(address).catch(() => null),
   ]);
+  if (!g0 && !ps0) { res.setHeader('Cache-Control', 'no-store'); return res.status(502).json({ error: 'upstream_unavailable' }); }
+  const g = g0 || {}, ps = ps0 || [], p = ps[0] || null;
+  const name = (p && p.baseToken.name) || g.token_name || '', symbol = (p && p.baseToken.symbol) || g.token_symbol || '';
+  if (!symbol) { res.setHeader('Cache-Control', 'no-store'); return res.status(404).json({ error: 'not_found' }); }
 
-  const checks = [];
+  const checks = [], missing = [];
   const add = (key, label, value, level, note) => checks.push({ key, label, value, level, note });
-  const official = address === SNRL;
-
-  // copies of Sonarline
-  if (!official && (/sonarline/i.test(m.name || '') || /^snrl$/i.test(m.symbol || '')))
-    add('copy', 'Name copy', 'Uses the Sonarline name', 'risk', 'This is not the official $SNRL. The only official contract is ' + SNRL + '.');
+  const official = !!SNRL && address === SNRL;
+  if (!official && (/sonarline/i.test(name) || /^\$?snrl$/i.test(symbol)))
+    add('copy', 'Name copy', 'Uses the Sonarline name', 'risk', SNRL ? 'This is not the official $SNRL. The only official contract is ' + SNRL + '.' : 'The official $SNRL is not live on Robinhood Chain yet. Treat this as a copy.');
 
   // liquidity
-  const liq = dex ? num(dex.liquidity && dex.liquidity.usd) : null;
-  const mc = num(m.marketCapUsd);
-  if (liq != null) {
-    const ratio = mc ? liq / mc * 100 : null;
-    add('liquidity', 'Pool liquidity', usd(liq) + (ratio != null ? ` (${ratio.toFixed(0)}% of market cap)` : ''),
-      liq < 1000 ? 'risk' : liq < 10000 ? 'warn' : 'ok',
-      liq < 1000 ? 'Very thin: a small sell can move the price a lot.' : liq < 10000 ? 'Thin: expect big price moves on larger trades.' : 'Enough depth for small and mid-size trades.');
-  } else add('liquidity', 'Pool liquidity', 'Unknown', 'info', 'DexScreener has no liquidity figure for this pool yet.');
+  if (p) {
+    const l = liq(p), mc = num(p.marketCap) || num(p.fdv), ratio = mc ? l / mc * 100 : null;
+    add('liquidity', 'Pool liquidity', usd(l) + (ratio != null ? ` (${ratio < 1 ? ratio.toFixed(1) : ratio.toFixed(0)}% of market cap)` : ''), l < 1000 ? 'risk' : l < 10000 ? 'warn' : 'ok',
+      l < 1000 ? 'Very thin: a small sell can move the price a lot.' : l < 10000 ? 'Thin: expect big price moves on larger trades.' : 'Enough depth for small and mid-size trades.' + (ps.length > 1 ? ` This is the deepest of ${ps.length} pools.` : ''));
+  } else add('liquidity', 'Pool liquidity', 'No pool found', 'warn', 'DexScreener lists no pool for this token yet.');
 
-  // Montra launches: the hook puts the whole supply in one pool position with no function to take it out,
-  // and the token has no owner, mint, pause or blacklist (montramarkets.xyz/docs/launching).
-  const montraLaunch = !!(m.launchTx || m.launchBlock);
-  if (montraLaunch) {
-    add('lplock', 'Launch liquidity', 'Locked for good', 'ok', 'Launched on Montra: the pool position has no function to withdraw it, so the creator cannot pull it.');
-    add('contract', 'Token contract', 'No owner, no mint', 'ok', 'Montra standard token: no owner, no minting, no pause or blacklist.');
-  }
-  if (typeof m.liquiditySealed === 'boolean')
-    add('sealed', 'Outside liquidity', m.liquiditySealed ? 'Not accepted' : 'Accepted', 'info',
-      m.liquiditySealed ? 'The pool refuses liquidity from other providers.' : 'Other providers can add liquidity to this pool too.');
+  // contract scan
+  if (known(g.is_open_source)) {
+    if (yes(g.is_honeypot) || yes(g.cannot_sell_all)) add('honeypot', 'Can you sell it?', yes(g.is_honeypot) ? 'Honeypot' : 'Selling is limited', 'risk', 'GoPlus found that holders may not be able to sell all their tokens.');
+    else if (known(g.is_honeypot)) add('honeypot', 'Can you sell it?', 'No honeypot found', 'ok', 'The GoPlus scan did not find a block on selling.');
+    else missing.push('whether you can sell it');
+    add('source', 'Contract source', yes(g.is_open_source) ? 'Published' : 'Hidden', yes(g.is_open_source) ? 'ok' : 'risk', yes(g.is_open_source) ? 'Anyone can read the contract code.' : 'The code is not published, so nobody can check what it does.');
+    const bt = num(g.buy_tax), st = num(g.sell_tax);
+    if (bt != null && st != null) { const m = Math.max(bt, st) * 100; add('tax', 'Buy / sell tax', `${+(bt * 100).toFixed(1)}% / ${+(st * 100).toFixed(1)}%`, m > 10 ? 'risk' : m > 3 ? 'warn' : 'ok', m > 3 ? 'A tax is taken from trades on top of the pool fee.' : 'Little or no token tax. The pool fee still applies.'); }
+    else missing.push('buy and sell tax');
+    const owner = String(g.owner_address || '').toLowerCase(), renounced = !owner || BURN.test(owner);
+    const powers = [[g.is_mintable, 'mint new tokens'], [g.transfer_pausable, 'pause transfers'], [g.is_blacklisted, 'block wallets'], [g.slippage_modifiable, 'change the tax'], [g.owner_change_balance, 'change balances']].filter(x => yes(x[0])).map(x => x[1]);
+    if (yes(g.hidden_owner) || yes(g.can_take_back_ownership)) add('owner', 'Contract owner', yes(g.hidden_owner) ? 'Hidden owner' : 'Can be taken back', 'risk', 'Someone may keep control even if ownership looks renounced.');
+    else add('owner', 'Contract owner', renounced ? 'None' : 'Active', renounced || !powers.length ? 'ok' : 'warn', renounced ? 'No owner address was found.' : 'An owner address can still call owner functions.');
+    if (powers.length) add('powers', 'Contract powers', powers.length + ' found', !renounced && (yes(g.is_mintable) || yes(g.owner_change_balance)) ? 'risk' : 'warn', 'The code can ' + powers.join(', ') + '.');
+    if (yes(g.is_proxy)) add('proxy', 'Upgradeable', 'Yes', 'warn', 'The contract logic can be replaced later.');
+  } else missing.push('contract code and taxes (no GoPlus scan yet)');
+
+  // locked liquidity, when GoPlus knows the LP holders
+  const lps = Array.isArray(g.lp_holders) ? g.lp_holders : [];
+  if (lps.length) {
+    const lock = lps.reduce((s, h) => s + (yes(h.is_locked) || BURN.test(String(h.address).toLowerCase()) ? num(h.percent) || 0 : 0), 0) * 100;
+    add('lplock', 'Locked liquidity', lock.toFixed(0) + '% seen locked', lock >= 80 ? 'ok' : 'warn', lock >= 80 ? 'Most of the scanned liquidity is locked or burned.' : 'GoPlus does not see a lock on most of it. Some launchpads lock liquidity in ways it does not detect, so check the launch page.');
+  } else missing.push('whether liquidity is locked');
 
   // creator
-  if (creator && creatorBal != null && supply > 0n) {
-    const p = pct(creatorBal, supply);
-    add('creator', 'Creator wallet holds', p.toFixed(2) + '% of supply', p > 10 ? 'risk' : p > 5 ? 'warn' : 'ok',
-      p > 10 ? 'A large share in one wallet: a sale could crash the price.' : p > 5 ? 'Notable share in the creator wallet.' : 'The creator wallet holds a small share.');
-  }
-  const st = m.stats || {};
-  if (st.creatorFees != null && st.creatorClaimed != null)
-    add('creatorfees', 'Creator fees claimed', `${(Number(BigInt(String(st.creatorClaimed || '0')) / 10n ** 14n) / 1e4).toFixed(4)} of ${(Number(BigInt(String(st.creatorFees || '0')) / 10n ** 14n) / 1e4).toFixed(4)} ${m.quote?.symbol || 'quote'}`, 'info', 'Trading fees the creator has earned and withdrawn so far.');
+  const creator = /^0x[0-9a-fA-F]{40}$/.test(g.creator_address || '') ? g.creator_address.toLowerCase() : null, cp = num(g.creator_percent);
+  if (creator && cp != null) { const c = cp * 100; add('creator', 'Creator wallet holds', c.toFixed(2) + '% of supply', c > 10 ? 'risk' : c > 5 ? 'warn' : 'ok', c > 10 ? 'A large share in one wallet: a sale could crash the price.' : c > 5 ? 'Notable share in the creator wallet.' : 'The creator wallet holds a small share.'); }
 
-  // fees
-  const fee = num(m.totalFeePips);
-  if (fee != null) {
-    const f = fee / 10000;
-    const fixed = m.pool && m.pool.feeFixed === true;
-    add('fee', 'Trading fee', f.toFixed(2) + '% per trade' + (fixed ? ', fixed' : ''), f > 5 ? 'risk' : f > 3 ? 'warn' : 'ok',
-      (f > 5 ? 'High fee on every buy and sell. ' : '') + (montraLaunch ? (fixed ? 'The fee is fixed for good.' : 'On Montra a fee can only be lowered, never raised.') : 'Same fee on buys and sells.'));
-  }
-
-  // holder spread: Montra leaves the pool, the hook and the token itself out of this list
-  const t10 = top ? num(top.top10Pct) : null;
-  const spread = (top && Array.isArray(top.holders) ? top.holders : []).filter(h => /^0x[0-9a-fA-F]{40}$/.test(h.address || '') && num(h.pct) > 0)
-    .slice(0, 10).map(h => ({ address: h.address.toLowerCase(), pct: num(h.pct), creator: h.isCreator === true }));
-  if (t10 != null) {
-    const one = spread[0] ? spread[0].pct : 0;
-    add('top10', 'Top 10 wallets hold', t10.toFixed(2) + '% of supply', t10 > 40 || one > 15 ? 'risk' : t10 > 20 || one > 7 ? 'warn' : 'ok',
-      t10 > 40 || one > 15 ? 'Supply is concentrated: a few wallets can move the price hard.' : t10 > 20 || one > 7 ? 'Some concentration in the largest wallets.' : 'No heavy concentration outside the pool.');
-  }
+  // holder spread: pools, burned and locked tokens are left out
+  const poolSet = new Set([POOL_MANAGER, ...ps.map(x => String(x.pairAddress).toLowerCase()), ...(Array.isArray(g.dex) ? g.dex : []).map(x => String(x.pair || '').toLowerCase())]);
+  let raw = (Array.isArray(g.holders) ? g.holders : []).map(h => ({ address: h.address, percent: num(h.percent), locked: yes(h.is_locked), pool: /pool/i.test(h.tag || '') })), from = 'GoPlus';
+  if (!raw.length) { try { raw = await holdersOf(address, num(g.total_supply) ? num(g.total_supply) * 1e18 : p && num(p.fdv) && num(p.priceUsd) ? num(p.fdv) / num(p.priceUsd) * 1e18 : null); from = 'Blockscout'; } catch { raw = []; } }
+  raw = raw.filter(h => /^0x[0-9a-fA-F]{40}$/.test(h.address || '') && h.percent > 0 && h.percent <= 1).map(h => ({ ...h, address: h.address.toLowerCase() }));
+  const isPool = h => h.pool || poolSet.has(h.address);
+  const wallets = raw.filter(h => !isPool(h) && !h.locked && !BURN.test(h.address) && h.address !== address).slice(0, 10).map(h => ({ address: h.address, pct: h.percent * 100, creator: h.address === creator }));
+  const top = wallets.reduce((s, w) => s + w.pct, 0), inPool = raw.filter(isPool).reduce((s, h) => s + h.percent * 100, 0);
+  if (wallets.length) {
+    const one = wallets[0].pct;
+    add('top10', `Top ${wallets.length} wallets hold`, top.toFixed(2) + '% of supply', top > 40 || one > 15 ? 'risk' : top > 20 || one > 7 ? 'warn' : 'ok',
+      (top > 40 || one > 15 ? 'Supply is concentrated: a few wallets can move the price hard.' : top > 20 || one > 7 ? 'Some concentration in the largest wallets.' : 'No heavy concentration outside the pools.') + ' Exchange wallets can be among them.');
+  } else missing.push('holder spread');
 
   // holders, age, activity
-  const holders = num(m.holders);
-  if (holders != null) add('holders', 'Holders', holders.toLocaleString('en-US'), holders < 25 ? 'warn' : 'ok', holders < 25 ? 'Very few holders so far.' : 'Holder count from Montra.');
-  if (m.launchedAt) {
-    const h = (Date.now() - Number(m.launchedAt)) / 3600000;
-    add('age', 'Launched', h < 48 ? `${Math.max(1, Math.round(h))} hours ago` : `${Math.round(h / 24)} days ago`, h < 24 ? 'warn' : 'info', h < 24 ? 'Brand-new tokens carry more risk.' : 'Time since launch on Montra.');
-  }
-  if (st.buys != null && st.sells != null)
-    add('flow', 'All-time trades', `${st.buys} buys / ${st.sells} sells`, 'info', 'Every swap since launch, from Montra.');
-  const v24 = num(m.volume24hUsd);
-  if (v24 != null) add('volume', 'Volume 24h', usd(v24), v24 < 100 ? 'warn' : 'info', v24 < 100 ? 'Very little trading in the last 24 hours.' : '24-hour volume from Montra.');
-  if (m.graduation && m.graduation.stage) add('stage', 'Montra stage', String(m.graduation.stage), 'info', 'Launch stage on Montra.');
+  const holders = num(g.holder_count);
+  if (holders) add('holders', 'Holders', holders.toLocaleString('en-US'), holders < 25 ? 'warn' : 'ok', holders < 25 ? 'Very few holders so far.' : 'Holder count from GoPlus.');
+  const born = Math.min(...ps.map(x => num(x.pairCreatedAt)).filter(Boolean));
+  if (Number.isFinite(born)) { const h = (Date.now() - born) / 3600000; add('age', 'First pool', h < 48 ? `${Math.max(1, Math.round(h))} hours ago` : `${Math.round(h / 24)} days ago`, h < 24 ? 'warn' : 'info', h < 24 ? 'Brand-new tokens carry more risk.' : 'Age of the oldest pool on DexScreener.'); }
+  const tx = p && p.txns && p.txns.h24;
+  if (tx) add('flow', 'Trades 24h', `${tx.buys} buys / ${tx.sells} sells`, tx.buys > 20 && !tx.sells ? 'risk' : 'info', tx.buys > 20 && !tx.sells ? 'Many buys and no sells: selling may be blocked.' : 'In the deepest pool, from DexScreener.');
+  const v24 = p && num(p.volume && p.volume.h24);
+  if (v24 != null) add('volume', 'Volume 24h', usd(v24), v24 < 100 ? 'warn' : 'info', v24 < 100 ? 'Very little trading in the last 24 hours.' : 'In the deepest pool, from DexScreener.');
 
   const counts = checks.reduce((a, c) => (a[c.level] = (a[c.level] || 0) + 1, a), {});
   res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=120');
   return res.status(200).json({
-    token: { address, name: m.name, symbol: m.symbol, official, creator, pool, image: m.imageUrl || null },
+    token: { address, name, symbol, official, creator, pool: p ? p.pairAddress : null, image: p?.info?.imageUrl || null },
     summary: { risk: counts.risk || 0, warn: counts.warn || 0, ok: counts.ok || 0 },
     checks,
-    spread: { top10: t10, pool: top ? num(top.inPoolPct) : null, wallets: spread },
-    not_checked: ['contract source code', 'whether top wallets are linked', 'other pools for this token'],
-    explorer: `https://elysium.kinetiq.xyz/token/${address}`,
-    source: 'Montra, DexScreener, Elysium RPC',
+    spread: { top10: wallets.length ? top : null, pool: inPool || null, wallets, source: from },
+    not_checked: [...missing, 'whether top wallets are linked'],
+    explorer: `${EXPLORER}/token/${address}?tab=holders`,
+    source: 'GoPlus, DexScreener' + (from === 'Blockscout' ? ', Blockscout' : ''),
     updated: new Date().toISOString(),
   });
 };

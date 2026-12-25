@@ -1,10 +1,10 @@
 // Sonarline: Telegram bot webhook. Off until TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET and Redis are set.
 // Commands: /watch 0x… , /unwatch 0x… , /list , /new (busy new launches on or off) , /stop
 const store = require('./_store');
-const { API, getJSON, tg } = require('./_alerts');
+const { tokenInfo, tg } = require('./_alerts');
 const cron = require('./_cron');
 const MAX = 15;
-const HELP = 'I watch Elysium tokens for you.\n\n/watch 0x… follow a token\n/unwatch 0x… stop following it\n/list your tokens\n/new busy new launches, on or off\n/stop remove everything\n\nAlerts: price moves of 10% or more, and single buys of $500 or more. Not financial advice.';
+const HELP = 'I watch Robinhood Chain tokens for you.\n\n/watch 0x… follow a token\n/unwatch 0x… stop following it\n/list your tokens\n/new busy new launches, on or off\n/stop remove everything\n\nAlerts: price moves of 10% or more, and single buys of $500 or more. Not financial advice.';
 
 async function drop(chat, a) {
   await store.pipe([['SREM', 'tg:u:' + chat, a], ['SREM', 'tg:w:' + a, chat]]);
@@ -21,11 +21,11 @@ module.exports = async (req, res) => {
   const say = t => tg('sendMessage', { chat_id: chat, text: t, disable_web_page_preview: true });
   try {
     if (c === '/watch' || (c === '/start' && a)) {
-      if (!a) await say('Send the token contract, like: /watch 0x9c07cc15cca72911503459f639dd04c9d0e23ac3');
+      if (!a) await say('Send the token contract, like: /watch 0x020bfc650a365f8bb26819deaabf3e21291018b4');
       else if (Number(await store.cmd('SCARD', 'tg:u:' + chat)) >= MAX) await say(`You can follow up to ${MAX} tokens. Remove one with /unwatch first.`);
       else {
-        const t = await getJSON(API + '/' + a).catch(() => null);
-        if (!t || !t.symbol) await say('I could not find that token on Elysium.');
+        const t = await tokenInfo(a).catch(() => null);
+        if (!t || !t.symbol) await say('I could not find a pool for that token on Robinhood Chain.');
         else { await store.pipe([['SADD', 'tg:u:' + chat, a], ['SADD', 'tg:w:' + a, chat], ['SADD', 'tg:tokens', a]]); await say(`Watching $${t.symbol}. I will message you on moves of 10% or more and buys of $500 or more.`); }
       }
     } else if (c === '/unwatch' && a) { await drop(chat, a); await say('Removed.'); }

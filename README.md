@@ -1,6 +1,6 @@
 # Sonarline Agent
 
-Static site + Vercel functions. Set these in Vercel > Settings > Environment Variables:
+Static site + Vercel functions. Chain: Robinhood Chain mainnet (chain ID 4663). Set these in Vercel > Settings > Environment Variables:
 
 | Name | What | Needed for |
 | --- | --- | --- |
@@ -8,7 +8,8 @@ Static site + Vercel functions. Set these in Vercel > Settings > Environment Var
 | REOWN_PROJECT_ID | Reown (WalletConnect) project ID | Connect wallet |
 | PINATA_JWT | Pinata API JWT | Token image upload (launchpad) |
 | LAUNCH_ENABLED | set to `false` to switch launches off | optional |
-| ELYSIUM_RPC_URL | custom Elysium RPC | optional |
+| SNRL_CA | $SNRL contract on Robinhood Chain; turns on the token section, holder perk, Buy button and Official tag | after the token launch |
+| ROBINHOOD_RPC_URL | custom Robinhood Chain RPC (chain ID 4663) | optional |
 | DAILY_LIMIT | agent questions per visitor per day (default 15) | optional |
 | HOLDER_MIN_USD | $SNRL value a wallet needs for the holder perk (default 20) | optional |
 | HOLDER_DAILY_LIMIT | agent questions per day for holders (default 50) | optional |
@@ -28,6 +29,6 @@ The launchpad turns on by itself when REOWN_PROJECT_ID and PINATA_JWT are set.
 Files: `api/chat.js` (agent), `api/trending.js`, `api/token.js`, `api/trades.js` (market data, no key),
 `api/config.js` (public settings), `api/holder.js` + `api/_holder.js` ($SNRL holder check), `api/upload.js` (Pinata), `launch/` (wallet + Clanker v5 bundle).
 
-Also: `api/wallet.js` (wallet activity), `api/_quota.js` + `api/_store.js` (limits), `api/telegram.js` + `api/_cron.js` (alerts), `api/preview.js` + `api/_og.js` (token link previews).
+Also: `api/wallet.js` (wallet activity), `api/_quota.js` + `api/_store.js` (limits), `api/telegram.js` + `api/_cron.js` (alerts), `api/preview.js` + `api/_og.js` (token link previews), `api/_dex.js` (chain settings, DexScreener). Contract checks come from GoPlus, wallets and holders from Blockscout.
 
 Keep `api/` at 12 files or fewer without a leading `_`: that is the limit per deployment on Vercel's free plan.

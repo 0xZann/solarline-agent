@@ -1,6 +1,6 @@
 // Sonarline Agent: latest trades for one pool, from GeckoTerminal (no API key).
-// GET /api/trades?chain=base|robinhood|elysium|bsc&pair=<pool address or id>
-const NETS = { base: ['base'], bsc: ['bsc'], robinhood: ['robinhood', 'robinhood-chain'], elysium: ['elysium', 'kinetiq-elysium'] };
+// GET /api/trades?chain=robinhood&pair=<pool address or id>
+const NETS = { robinhood: ['robinhood'] };
 const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
 
 module.exports = async (req, res) => {

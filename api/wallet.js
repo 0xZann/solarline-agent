@@ -1,49 +1,41 @@
-// Sonarline: public activity of one Elysium wallet, from Montra. Read-only, no key.
-// GET /api/wallet?address=0x...
-const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
-const units = (v, d) => { try { return Number(BigInt(String(v || '0'))) / 10 ** d; } catch { return 0; } };
+// Sonarline: public activity of one Robinhood Chain wallet. Read-only, no key.
+// GET /api/wallet?address=0x...   Balances and transfers: Blockscout. Prices: DexScreener.
+const { EXPLORER, num, getJSON, best, liq } = require('./_dex');
+const units = (v, d) => { const n = Number(v || 0) / 10 ** (Number.isFinite(+d) && d !== null && d !== '' ? +d : 18); return Number.isFinite(n) ? n : 0; };
+const addr = t => String(t && (t.address_hash || t.address) || '').toLowerCase();
 const img = u => typeof u === 'string' && /^https:\/\//.test(u) ? u : null;
-const BASE = 'https://api.montramarkets.xyz/api/wallets/';
-
-async function getJSON(url) {
-  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 8000);
-  try {
-    const r = await fetch(url, { headers: { accept: 'application/json' }, signal: ctl.signal });
-    if (!r.ok) throw new Error('status ' + r.status);
-    return await r.json();
-  } finally { clearTimeout(t); }
-}
 
 module.exports = async (req, res) => {
   const a = String(req.query?.address || '').trim().toLowerCase();
   if (!/^0x[0-9a-f]{40}$/.test(a)) return res.status(400).json({ error: 'bad_address' });
-  const [h, p, t] = await Promise.all([
-    getJSON(BASE + a + '/holdings?limit=50').catch(() => null),
-    getJSON(BASE + a + '/trading?period=30d').catch(() => null),
-    getJSON(BASE + a + '/trades?limit=20').catch(() => null),
+  const B = `${EXPLORER}/api/v2/addresses/${a}`;
+  const [info, toks, tr, cnt] = await Promise.all([
+    getJSON(B).catch(() => null), getJSON(B + '/tokens?type=ERC-20').catch(() => null),
+    getJSON(B + '/token-transfers?type=ERC-20').catch(() => null), getJSON(B + '/counters').catch(() => null),
   ]);
-  if (!h && !p && !t) { res.setHeader('Cache-Control', 'no-store'); return res.status(502).json({ error: 'upstream_unavailable' }); }
-  const holdings = h ? (h.holdings || []).map(x => ({
-    address: x.address, symbol: x.symbol, name: x.name, img: img(x.imageUrl), pool: x.poolId || null,
-    valueUsd: num(x.valueUsd), pct: (() => { const s = units(x.supply, 0); return s ? units(x.balance, 0) / s * 100 : null; })(), change24hPct: num(x.change24hPct),
-    created: String(x.creator || '').toLowerCase() === a,
-  })).sort((x, y) => (y.valueUsd || 0) - (x.valueUsd || 0)) : null;
+  if (!toks && !tr) { res.setHeader('Cache-Control', 'no-store'); return res.status(502).json({ error: 'upstream_unavailable' }); }
+  const items = (toks && toks.items || []).filter(x => addr(x.token));
+  const px = await best(items.map(x => addr(x.token)));
+  const all = items.map(x => {
+    const t = x.token, k = addr(t), p = px.get(k), amount = units(x.value, t.decimals), listed = p && liq(p) >= 1000;
+    const price = listed ? num(p.priceUsd) : num(t.exchange_rate), sup = units(t.total_supply, t.decimals);
+    return { address: k, symbol: t.symbol, name: t.name, img: img(p?.info?.imageUrl) || img(t.icon_url), pool: p ? p.pairAddress : null, amount,
+      valueUsd: price != null ? amount * price : null, pct: sup ? amount / sup * 100 : null, change24hPct: p ? num(p.priceChange?.h24) : null };
+  });
+  const holdings = all.filter(x => x.valueUsd != null).sort((x, y) => y.valueUsd - x.valueUsd);
+  const eth = info ? units(info.coin_balance, 18) : null, ethUsd = info && num(info.exchange_rate) != null ? eth * num(info.exchange_rate) : null;
   res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=60');
   return res.status(200).json({
-    address: a,
-    holdings: holdings && holdings.slice(0, 20),
-    holdingsTotal: h ? h.total ?? holdings.length : null,
-    valueUsd: holdings && holdings.reduce((s, x) => s + (x.valueUsd || 0), 0),
-    valuePartial: !!(h && h.pages > 1),
-    trading30d: p ? {
-      trades: num(p.trades), buys: num(p.buys), sells: num(p.sells), tokens: num(p.tokensTotal), volumeUsd: num(p.volumeUsd),
-      realisedUsd: num(p.realisedUsd), unrealisedUsd: num(p.unrealisedUsd), stillCounting: p.counting === true,
-      top: (p.tokens || []).slice(0, 8).map(x => ({ address: x.token?.address, symbol: x.token?.symbol, buys: x.buys, sells: x.sells, volumeUsd: num(x.volumeUsd), realisedUsd: num(x.realisedUsd), unrealisedUsd: num(x.unrealisedUsd) })),
-    } : null,
-    trades: t ? (t.trades || []).map(x => ({
-      kind: x.isBuy ? 'buy' : 'sell', time: x.t, symbol: x.symbol, token: x.token, tx: x.txHash,
-      usd: x.quote && num(x.quote.usd) != null ? units(x.quoteAmount, x.quote.decimals ?? 18) * x.quote.usd : null,
+    address: a, isContract: !!(info && info.is_contract), eth, ethUsd,
+    holdings: toks ? holdings.slice(0, 20) : null,
+    holdingsTotal: toks ? all.length : null, unpriced: all.length - holdings.length, partial: !!(toks && toks.next_page_params),
+    valueUsd: toks ? holdings.reduce((s, x) => s + x.valueUsd, 0) + (ethUsd || 0) : null,
+    transactions: cnt ? num(cnt.transactions_count) : null, tokenTransfers: cnt ? num(cnt.token_transfers_count) : null,
+    transfers: tr ? (tr.items || []).slice(0, 20).map(x => ({
+      kind: String(x.to && x.to.hash).toLowerCase() === a ? 'in' : 'out', time: Date.parse(x.timestamp) || null, symbol: x.token && x.token.symbol, token: addr(x.token),
+      amount: units(x.total && x.total.value, x.total && x.total.decimals), tx: x.transaction_hash || x.tx_hash || null,
     })) : null,
-    source: 'Montra', updated: new Date().toISOString(),
+    not_covered: ['profit and loss', 'who owns the wallet'],
+    source: 'Blockscout, DexScreener', updated: new Date().toISOString(),
   });
 };
