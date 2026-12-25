@@ -12,8 +12,20 @@ Static site + Vercel functions. Set these in Vercel > Settings > Environment Var
 | DAILY_LIMIT | agent questions per visitor per day (default 15) | optional |
 | HOLDER_MIN_USD | $SNRL value a wallet needs for the holder perk (default 20) | optional |
 | HOLDER_DAILY_LIMIT | agent questions per day for holders (default 50) | optional |
+| KV_REST_API_URL, KV_REST_API_TOKEN | Upstash Redis (Vercel > Storage adds both by itself) | exact daily limits, Telegram alerts |
+| SESSION_SECRET | any long random text; signs holder passes | optional, derived from GEMINI_API_KEY if empty |
+| TELEGRAM_BOT_TOKEN, TELEGRAM_BOT_NAME | from @BotFather, name without @ | Telegram alerts |
+| TELEGRAM_WEBHOOK_SECRET, CRON_SECRET | two different long random texts (letters and digits) | Telegram alerts |
+
+Without Redis the daily limit still works, using memory plus a signed cookie, but clearing cookies after a cold start can reset it.
+
+Telegram alerts stay off until every variable above is set. Then:
+1. Register the webhook once: `https://api.telegram.org/bot<TOKEN>/setWebhook?url=https://sonarline.fun/api/telegram&secret_token=<TELEGRAM_WEBHOOK_SECRET>`
+2. Have a scheduler (for example cron-job.org) call `https://sonarline.fun/api/alerts` every 5 minutes with the header `Authorization: Bearer <CRON_SECRET>`.
 
 The launchpad turns on by itself when REOWN_PROJECT_ID and PINATA_JWT are set.
 
 Files: `api/chat.js` (agent), `api/trending.js`, `api/token.js`, `api/trades.js` (market data, no key),
 `api/config.js` (public settings), `api/holder.js` + `api/_holder.js` ($SNRL holder check), `api/upload.js` (Pinata), `launch/` (wallet + Clanker v5 bundle).
+
+Also: `api/wallet.js` (wallet activity), `api/_quota.js` + `api/_store.js` (limits), `api/telegram.js` + `api/alerts.js` (alerts), `api/preview.js` + `api/og.js` (token link previews).

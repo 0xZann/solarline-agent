@@ -41,9 +41,10 @@ module.exports = async (req, res) => {
   const supply = (() => { try { return BigInt(String(m.supply || '0')); } catch { return 0n; } })();
   const creator = /^0x[0-9a-fA-F]{40}$/.test(m.creator || '') ? m.creator.toLowerCase() : null;
 
-  const [dex, creatorBal] = await Promise.all([
+  const [dex, creatorBal, top] = await Promise.all([
     pool ? getJSON(`https://api.dexscreener.com/latest/dex/pairs/elysium/${pool}`).then(j => (j.pairs && j.pairs[0]) || j.pair || null).catch(() => null) : null,
     creator ? balanceOf(address, creator).catch(() => null) : null,
+    getJSON(`https://api.montramarkets.xyz/api/tokens/${address}/holders?limit=10`).catch(() => null),
   ]);
 
   const checks = [];
@@ -94,6 +95,16 @@ module.exports = async (req, res) => {
       (f > 5 ? 'High fee on every buy and sell. ' : '') + (montraLaunch ? (fixed ? 'The fee is fixed for good.' : 'On Montra a fee can only be lowered, never raised.') : 'Same fee on buys and sells.'));
   }
 
+  // holder spread: Montra leaves the pool, the hook and the token itself out of this list
+  const t10 = top ? num(top.top10Pct) : null;
+  const spread = (top && Array.isArray(top.holders) ? top.holders : []).filter(h => /^0x[0-9a-fA-F]{40}$/.test(h.address || '') && num(h.pct) > 0)
+    .slice(0, 10).map(h => ({ address: h.address.toLowerCase(), pct: num(h.pct), creator: h.isCreator === true }));
+  if (t10 != null) {
+    const one = spread[0] ? spread[0].pct : 0;
+    add('top10', 'Top 10 wallets hold', t10.toFixed(2) + '% of supply', t10 > 40 || one > 15 ? 'risk' : t10 > 20 || one > 7 ? 'warn' : 'ok',
+      t10 > 40 || one > 15 ? 'Supply is concentrated: a few wallets can move the price hard.' : t10 > 20 || one > 7 ? 'Some concentration in the largest wallets.' : 'No heavy concentration outside the pool.');
+  }
+
   // holders, age, activity
   const holders = num(m.holders);
   if (holders != null) add('holders', 'Holders', holders.toLocaleString('en-US'), holders < 25 ? 'warn' : 'ok', holders < 25 ? 'Very few holders so far.' : 'Holder count from Montra.');
@@ -113,7 +124,8 @@ module.exports = async (req, res) => {
     token: { address, name: m.name, symbol: m.symbol, official, creator, pool, image: m.imageUrl || null },
     summary: { risk: counts.risk || 0, warn: counts.warn || 0, ok: counts.ok || 0 },
     checks,
-    not_checked: ['contract source code', 'full holder distribution', 'other pools for this token'],
+    spread: { top10: t10, pool: top ? num(top.inPoolPct) : null, wallets: spread },
+    not_checked: ['contract source code', 'whether top wallets are linked', 'other pools for this token'],
     explorer: `https://elysium.kinetiq.xyz/token/${address}`,
     source: 'Montra, DexScreener, Elysium RPC',
     updated: new Date().toISOString(),

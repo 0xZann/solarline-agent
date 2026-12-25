@@ -2,19 +2,17 @@
 // Set GEMINI_API_KEY in Vercel > Settings > Environment Variables.
 // Optional: GEMINI_MODEL (default tries gemini-3.5-flash-lite, then gemini-3.1-flash-lite, then gemini-3.6-flash)
 // Optional: DAILY_LIMIT (default 15 questions per visitor per day)
-// $SNRL holders get HOLDER_DAILY_LIMIT (default 50), checked on-chain in api/_holder.js
+// $SNRL holders get HOLDER_DAILY_LIMIT (default 50), checked on-chain in api/_holder.js after a signed wallet check (api/holder.js)
 
 const DAILY = parseInt(process.env.DAILY_LIMIT || '15', 10);
 const holder = require('./_holder');
+const take = require('./_quota');
+const { open } = require('./_crypto');
 const MODELS = process.env.GEMINI_MODEL
   ? [process.env.GEMINI_MODEL]
   : ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.6-flash'];
-const TOOL_NAMES = new Set(['check_token_safety', 'search_tokens', 'get_market_list', 'get_token_activity', 'get_trending_tokens', 'get_supported_chains', 'get_launch_pairs', 'prepare_swap', 'prepare_bridge', 'prepare_send']);
+const TOOL_NAMES = new Set(['check_token_safety', 'check_wallet', 'search_tokens', 'get_market_list', 'get_token_activity', 'get_trending_tokens', 'get_supported_chains', 'get_launch_pairs', 'prepare_swap', 'prepare_bridge', 'prepare_send']);
 const GUARD = 'You are Sonarline, an AI agent for on-chain crypto research on Elysium. Only help with crypto, blockchain and on-chain research topics; politely decline anything else. Never invent live prices, balances or transactions; only quote market figures returned by your tools. Never give buy or sell advice. You can prepare swaps, bridges and sends for the user to review, but you never move funds yourself. Only discuss Elysium. If asked about research on another chain, politely say Sonarline focuses on Elysium; bridging into or out of Elysium from Ethereum, Base or Robinhood Chain is the only exception.';
-
-// best-effort per-IP counter (resets when the function cold-starts)
-const hits = new Map();
-const day = () => new Date().toISOString().slice(0, 10);
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -26,7 +24,7 @@ module.exports = async (req, res) => {
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = null; } }
   if (!body || !Array.isArray(body.contents)) return res.status(400).json({ error: 'bad_request' });
 
-  const { contents, newTurn } = body;
+  const { contents } = body;
   const size = JSON.stringify(contents).length;
   if (contents.length > 40 || size > 40000) return res.status(413).json({ error: 'too_long' });
 
@@ -39,16 +37,15 @@ module.exports = async (req, res) => {
     });
 
   const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'x').split(',')[0].trim();
-  const k = ip + '|' + day();
-  const rec = hits.get(k) || { q: 0, calls: 0 };
-  let limit = DAILY;
-  if (body.holder) { try { const h = await holder.check(body.holder); if (h.ok) limit = Math.max(DAILY, h.limit); } catch { /* fall back to the normal limit */ } }
-  if (newTurn && rec.q >= limit) return res.status(429).json({ error: 'daily_limit', limit });
-  if (rec.calls >= limit * 5) return res.status(429).json({ error: 'daily_limit', limit });
-  if (newTurn) rec.q++;
-  rec.calls++;
-  hits.set(k, rec);
-  if (hits.size > 5000) hits.clear();
+  // a turn is new unless the last message only returns tool results; the browser does not get a say
+  const lastMsg = contents[contents.length - 1], lp = (lastMsg && Array.isArray(lastMsg.parts) && lastMsg.parts) || [];
+  const isNew = !(lp.length && lp.every(p => p && p.functionResponse));
+  // holder pass: issued by /api/holder only after the wallet signs. The balance is read again here.
+  let limit = DAILY, who = 'ip|' + ip;
+  const pass = open(body.pass);
+  if (pass && pass.t === 'holder') { try { const h = await holder.check(pass.a); if (h.ok && h.limit > DAILY) { limit = h.limit; who = 'w|' + pass.a; } } catch { /* normal limit */ } }
+  const quota = await take(req, res, who, limit, isNew);
+  if (!quota.ok) return res.status(429).json({ error: 'daily_limit', limit });
 
   const payload = {
     systemInstruction: { parts: [{ text: GUARD }] },
@@ -82,6 +79,6 @@ module.exports = async (req, res) => {
       last = e && e.name === 'AbortError' ? { status: 504, error: 'timeout' } : { status: 502, error: 'upstream_error' };
     } finally { clearTimeout(timer); }
   }
-  if (newTurn) rec.q = Math.max(0, rec.q - 1);
+  await quota.refund();
   return res.status(last.status).json(last);
 };

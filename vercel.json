@@ -1,6 +1,17 @@
 {
   "rewrites": [
     {
+      "source": "/token/elysium/:pair",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Twitterbot|TwitterBot|TelegramBot|Discordbot|facebookexternalhit|Slackbot|LinkedInBot|WhatsApp).*"
+        }
+      ],
+      "destination": "/api/preview?pair=:pair"
+    },
+    {
       "source": "/app",
       "destination": "/index.html"
     },
@@ -19,6 +30,10 @@
     {
       "source": "/privacy",
       "destination": "/index.html"
+    },
+    {
+      "source": "/wallet/:path*",
+      "destination": "/index.html"
     }
   ],
   "headers": [
@@ -34,6 +49,9 @@
   ],
   "functions": {
     "api/chat.js": {
+      "maxDuration": 60
+    },
+    "api/alerts.js": {
       "maxDuration": 60
     }
   }
