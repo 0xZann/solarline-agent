@@ -1,17 +1,12 @@
 // Sonarline: red-flag check for one Robinhood Chain token.
 // GET /api/safety?address=0x<token>
-// Data: GoPlus (contract scan, taxes, holders, LP), DexScreener (pools, volume, age), Blockscout (holder list fallback).
+// Data: GoPlus (contract scan, taxes, holders, LP) and DexScreener (pools, volume, age).
 // It reports signals, never a "safe" verdict.
 const { EXPLORER, SNRL, num, getJSON, pools, liq } = require('./_dex');
 const usd = n => n == null ? '—' : '$' + (n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : n.toFixed(n < 10 ? 2 : 0));
 const yes = v => String(v) === '1', known = v => v === '0' || v === '1' || v === 0 || v === 1;
 const POOL_MANAGER = '0x8366a39cc670b4001a1121b8f6a443a643e40951'; // Uniswap v4: holds every v4 pool's tokens
 const BURN = /^0x0{40}$|^0x0{36}dead$/;
-
-async function holdersOf(address, supply) { // Blockscout fallback
-  const j = await getJSON(`${EXPLORER}/api/v2/tokens/${address}/holders`);
-  return (j.items || []).map(h => ({ address: h.address && h.address.hash, percent: supply ? Number(h.value) / supply : null, pool: /pool/i.test(h.address && h.address.name || '') }));
-}
 
 module.exports = async (req, res) => {
   const address = String(req.query?.address || '').trim().toLowerCase();
@@ -68,8 +63,7 @@ module.exports = async (req, res) => {
 
   // holder spread: pools, burned and locked tokens are left out
   const poolSet = new Set([POOL_MANAGER, ...ps.map(x => String(x.pairAddress).toLowerCase()), ...(Array.isArray(g.dex) ? g.dex : []).map(x => String(x.pair || '').toLowerCase())]);
-  let raw = (Array.isArray(g.holders) ? g.holders : []).map(h => ({ address: h.address, percent: num(h.percent), locked: yes(h.is_locked), pool: /pool/i.test(h.tag || '') })), from = 'GoPlus';
-  if (!raw.length) { try { raw = await holdersOf(address, num(g.total_supply) ? num(g.total_supply) * 1e18 : p && num(p.fdv) && num(p.priceUsd) ? num(p.fdv) / num(p.priceUsd) * 1e18 : null); from = 'Blockscout'; } catch { raw = []; } }
+  let raw = (Array.isArray(g.holders) ? g.holders : []).map(h => ({ address: h.address, percent: num(h.percent), locked: yes(h.is_locked), pool: /pool/i.test(h.tag || '') }));
   raw = raw.filter(h => /^0x[0-9a-fA-F]{40}$/.test(h.address || '') && h.percent > 0 && h.percent <= 1).map(h => ({ ...h, address: h.address.toLowerCase() }));
   const isPool = h => h.pool || poolSet.has(h.address);
   const wallets = raw.filter(h => !isPool(h) && !h.locked && !BURN.test(h.address) && h.address !== address).slice(0, 10).map(h => ({ address: h.address, pct: h.percent * 100, creator: h.address === creator }));
@@ -96,10 +90,10 @@ module.exports = async (req, res) => {
     token: { address, name, symbol, official, creator, pool: p ? p.pairAddress : null, image: p?.info?.imageUrl || null },
     summary: { risk: counts.risk || 0, warn: counts.warn || 0, ok: counts.ok || 0 },
     checks,
-    spread: { top10: wallets.length ? top : null, pool: inPool || null, wallets, source: from },
+    spread: { top10: wallets.length ? top : null, pool: inPool || null, wallets, source: 'GoPlus' },
     not_checked: [...missing, 'whether top wallets are linked'],
     explorer: `${EXPLORER}/token/${address}?tab=holders`,
-    source: 'GoPlus, DexScreener' + (from === 'Blockscout' ? ', Blockscout' : ''),
+    source: 'GoPlus, DexScreener',
     updated: new Date().toISOString(),
   });
 };
