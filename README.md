@@ -29,6 +29,6 @@ The launchpad turns on by itself when REOWN_PROJECT_ID and PINATA_JWT are set.
 Files: `api/chat.js` (agent), `api/trending.js`, `api/token.js`, `api/trades.js` (market data, no key),
 `api/config.js` (public settings), `api/holder.js` + `api/_holder.js` ($SNRL holder check), `api/upload.js` (Pinata), `launch/` (wallet + Clanker v5 bundle).
 
-Also: `api/_quota.js` + `api/_store.js` (limits), `api/telegram.js` + `api/_cron.js` (alerts), `api/preview.js` + `api/_og.js` (token link previews), `api/_dex.js` (chain settings, DexScreener). Contract checks and holder lists come from GoPlus. Wallet pages read Blockscout from the visitor's browser, because it refuses requests from hosted servers.
+Also: `api/_quota.js` + `api/_store.js` (limits), `api/telegram.js` + `api/_cron.js` (alerts), `api/preview.js` + `api/_og.js` (token link previews), `api/logo.js` (token logos on our own domain), `api/_dex.js` (chain settings, DexScreener). Contract checks and holder lists come from GoPlus. Wallet pages read Blockscout from the visitor's browser, because it refuses requests from hosted servers.
 
 Keep `api/` at 12 files or fewer without a leading `_`: that is the limit per deployment on Vercel's free plan.

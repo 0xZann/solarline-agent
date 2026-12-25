@@ -12,6 +12,10 @@ const SKIP = new Set(['WETH','ETH','WBNB','BNB','USDC','USDT','USDG','WHYPE','HY
 const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
 const okImg = u => typeof u === 'string' && /^https:\/\//.test(u) && !/missing/.test(u) ? u : null;
 
+// Robinhood stock tokens that CoinGecko lists get the company logo and a clean name
+const STOCK = / • Robinhood Token$/;
+const stockImg = (t, sym, img) => img && STOCK.test(t.name || '') && /^[A-Za-z][A-Za-z.]{0,6}$/.test(sym) && t.address ? `https://sonarline.fun/api/logo?a=${t.address.toLowerCase()}&s=${encodeURIComponent(sym.toUpperCase())}` : img;
+
 async function getJSON(url) {
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 7000);
   try {
@@ -33,7 +37,7 @@ async function fromGecko(c) {
         if (!sym || SKIP.has(sym.toUpperCase()) || seen.has(tid || sym)) continue;
         seen.add(tid || sym);
         out.push({
-          img: okImg(t.image_url), name: t.name || sym, symbol: sym,
+          img: stockImg(t, sym, okImg(t.image_url)), name: (t.name || sym).replace(STOCK, ''), symbol: sym,
           mcap: num(a.market_cap_usd) || num(a.fdv_usd), vol: num(a.volume_usd?.h24),
           chg: num(a.price_change_percentage?.h24), url: `https://dexscreener.com/${c.ds}/${a.address}`,
         });

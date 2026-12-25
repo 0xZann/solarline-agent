@@ -1385,7 +1385,7 @@ $('mkQ').addEventListener('input',()=>{clearTimeout(mkQt);mkQt=setTimeout(()=>mk
 $('mkR').addEventListener('click',()=>mkLoad(true));
 /* swap and bridge: LI.FI widget, loaded only when opened */
 let swP=null,swPid='',swKey='',swPre=false,swFill=null;
-const SW_ENTRY='/swap/swap-hood-1.js',SW_PRE=['dist-H5OAYA4O.js','core-T7J5V4HA.js','dist-CLR4HVFX.js','w3m-modal-NT4AFFN7.js','chunk-46MH5VFA.js','chunk-KEHXL7ZM.js'];
+const SW_ENTRY='/swap/swap-hood-2.js',SW_PRE=['dist-H5OAYA4O.js','core-T7J5V4HA.js','dist-CLR4HVFX.js','w3m-modal-NT4AFFN7.js','chunk-46MH5VFA.js','chunk-KEHXL7ZM.js'];
 const idle=f=>('requestIdleCallback' in window)?requestIdleCallback(f,{timeout:2000}):setTimeout(f,600);
 const SWDBG=/[?&]debug=1/.test(location.search);
 async function lifiProbe(key){const h={'x-lifi-integrator':'sonarline-agent'};if(key)h['x-lifi-api-key']=key;try{const r=await fetch('https://li.quest/v1/chains?chainTypes=EVM',{headers:h});if(!r.ok)return 'HTTP '+r.status;const j=await r.json();return (j.chains||[]).length+' chains'}catch(e){return 'ERR '+(e&&e.message||e)}}
