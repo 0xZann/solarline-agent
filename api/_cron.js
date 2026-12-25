@@ -1,4 +1,4 @@
-// Sonarline: sends Telegram alerts. Call it every few minutes from a scheduler with
+// Sonarline: sends Telegram alerts. Served by GET /api/telegram. Call it every few minutes from a scheduler with
 // "Authorization: Bearer <CRON_SECRET>". Off until the bot, Redis and CRON_SECRET are set.
 const store = require('./_store');
 const { API, getJSON, tg, diff, isBusy, link, money } = require('./_alerts');

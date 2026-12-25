@@ -21,11 +21,13 @@ Without Redis the daily limit still works, using memory plus a signed cookie, bu
 
 Telegram alerts stay off until every variable above is set. Then:
 1. Register the webhook once: `https://api.telegram.org/bot<TOKEN>/setWebhook?url=https://sonarline.fun/api/telegram&secret_token=<TELEGRAM_WEBHOOK_SECRET>`
-2. Have a scheduler (for example cron-job.org) call `https://sonarline.fun/api/alerts` every 5 minutes with the header `Authorization: Bearer <CRON_SECRET>`.
+2. Have a scheduler (for example cron-job.org) call `https://sonarline.fun/api/telegram` (GET) every 5 minutes with the header `Authorization: Bearer <CRON_SECRET>`.
 
 The launchpad turns on by itself when REOWN_PROJECT_ID and PINATA_JWT are set.
 
 Files: `api/chat.js` (agent), `api/trending.js`, `api/token.js`, `api/trades.js` (market data, no key),
 `api/config.js` (public settings), `api/holder.js` + `api/_holder.js` ($SNRL holder check), `api/upload.js` (Pinata), `launch/` (wallet + Clanker v5 bundle).
 
-Also: `api/wallet.js` (wallet activity), `api/_quota.js` + `api/_store.js` (limits), `api/telegram.js` + `api/alerts.js` (alerts), `api/preview.js` + `api/og.js` (token link previews).
+Also: `api/wallet.js` (wallet activity), `api/_quota.js` + `api/_store.js` (limits), `api/telegram.js` + `api/_cron.js` (alerts), `api/preview.js` + `api/_og.js` (token link previews).
+
+Keep `api/` at 12 files or fewer without a leading `_`: that is the limit per deployment on Vercel's free plan.

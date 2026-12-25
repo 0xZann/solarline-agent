@@ -2,15 +2,17 @@
 // (X, Telegram, Discord...). People always get the normal app.
 const run = require('./_run');
 const token = require('./token');
+const image = require('./_og');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 module.exports = async (req, res) => {
+  if (req.query?.image) return image(req, res);
   const pair = (String(req.query?.pair || '').match(/^0x(?:[0-9a-fA-F]{64}|[0-9a-fA-F]{40})$/) || [''])[0];
   const t = pair ? await run(token, { chain: 'elysium', pair }) : null;
   const sym = t && t.base && t.base.symbol ? '$' + String(t.base.symbol).replace(/^\$/, '').slice(0, 24) : '';
   const title = sym ? `${sym} on Elysium | Sonarline` : 'Sonarline | AI Agent for On-chain Research';
   const desc = sym ? `Live price, trades, holder spread and a red-flag check for ${sym}.` : 'Sonarline is an AI agent for on-chain research on Elysium.';
-  const img = t ? `https://sonarline.fun/api/og?pair=${pair}` : 'https://sonarline.fun/thumb-ely.png';
+  const img = t ? `https://sonarline.fun/api/preview?image=1&amp;pair=${pair}` : 'https://sonarline.fun/thumb-ely.png';
   const url = 'https://sonarline.fun/' + (pair ? 'token/elysium/' + pair : '');
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', t ? 'public, s-maxage=300, stale-while-revalidate=600' : 'no-store');

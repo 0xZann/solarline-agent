@@ -2,6 +2,7 @@
 // Commands: /watch 0x… , /unwatch 0x… , /list , /new (busy new launches on or off) , /stop
 const store = require('./_store');
 const { API, getJSON, tg } = require('./_alerts');
+const cron = require('./_cron');
 const MAX = 15;
 const HELP = 'I watch Elysium tokens for you.\n\n/watch 0x… follow a token\n/unwatch 0x… stop following it\n/list your tokens\n/new busy new launches, on or off\n/stop remove everything\n\nAlerts: price moves of 10% or more, and single buys of $500 or more. Not financial advice.';
 
@@ -10,6 +11,7 @@ async function drop(chat, a) {
   if (!Number(await store.cmd('SCARD', 'tg:w:' + a))) await store.pipe([['SREM', 'tg:tokens', a], ['DEL', 'tg:p:' + a]]);
 }
 module.exports = async (req, res) => {
+  if (req.method === 'GET') return cron(req, res); // scheduler: send alerts
   const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
   if (!process.env.TELEGRAM_BOT_TOKEN || !secret || !store.ready) return res.status(503).json({ error: 'not_configured' });
   if (req.method !== 'POST' || req.headers['x-telegram-bot-api-secret-token'] !== secret) return res.status(401).json({ error: 'unauthorized' });

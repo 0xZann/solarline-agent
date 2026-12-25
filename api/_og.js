@@ -1,5 +1,5 @@
 // Sonarline: 1200x630 share image for one Elysium token, drawn without dependencies.
-// GET /api/og?pair=<pool>
+// Served by api/preview.js: GET /api/preview?image=1&pair=<pool>
 const zlib = require('zlib');
 const run = require('./_run');
 const token = require('./token'), safety = require('./safety');
