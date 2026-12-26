@@ -42,7 +42,7 @@ function draw(t, s) {
   text(px, fit(clean(t.base && t.base.name) + ' on Robinhood Chain', 'xs', 620), 'xs', 76, 312, MUTE);
   const x = text(px, price(t.priceUsd), 'md', 74, 402, INK), ch = t.priceChange && Number(t.priceChange.h24);
   if (Number.isFinite(ch)) text(px, (ch >= 0 ? '+' : '') + ch.toFixed(1) + '% 24h', 'sm', x + 24, 400, ch >= 0 ? UP : DN);
-  [['Market cap', money(t.marketCap || t.fdv)], ['Liquidity', money(t.liquidityUsd)], ['Volume 24h', money(t.volume && t.volume.h24)]].forEach(([l, v], i) => { text(px, l, 'xs', 76 + i * 200, 462, MUTE); text(px, v, 'sm', 76 + i * 200, 502, INK); });
+  [['Market cap', money(t.marketCap || t.fdv)], t.curve ? ['Curve filled', t.curve.progressPct.toFixed(1) + '%'] : ['Liquidity', money(t.liquidityUsd)], ['Volume 24h', money(t.volume && t.volume.h24)]].forEach(([l, v], i) => { text(px, l, 'xs', 76 + i * 200, 462, MUTE); text(px, v, 'sm', 76 + i * 200, 502, INK); });
   let cx = 86; const y = 566;
   if (s) for (const [n, w, c] of [[s.summary.risk, 'red', DN], [s.summary.warn, 'yellow', WN], [s.summary.ok, 'green', UP]]) { dot(px, cx, y - 9, 8, c); cx = text(px, `${n} ${w}`, 'xs', cx + 20, y, INK) + 36; }
   text(px, s ? 'Red-flag check' : 'sonarline.fun', 'xs', s ? cx : 76, y, MUTE);

@@ -2,7 +2,7 @@
 // GET /api/safety?address=0x<token>
 // Data: GoPlus (contract scan, taxes, holders, LP) and DexScreener (pools, volume, age).
 // It reports signals, never a "safe" verdict.
-const { EXPLORER, SNRL, num, getJSON, pools, liq } = require('./_dex');
+const { EXPLORER, SNRL, num, getJSON, pools, curve, liq } = require('./_dex');
 const usd = n => n == null ? '—' : '$' + (n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : n.toFixed(n < 10 ? 2 : 0));
 const yes = v => String(v) === '1', known = v => v === '0' || v === '1' || v === 0 || v === 1;
 const POOL_MANAGER = '0x8366a39cc670b4001a1121b8f6a443a643e40951'; // Uniswap v4: holds every v4 pool's tokens
@@ -16,7 +16,8 @@ module.exports = async (req, res) => {
     pools(address).catch(() => null),
   ]);
   if (!g0 && !ps0) { res.setHeader('Cache-Control', 'no-store'); return res.status(502).json({ error: 'upstream_unavailable' }); }
-  const g = g0 || {}, ps = ps0 || [], p = ps[0] || null;
+  const g = g0 || {}, ps = ps0 || [], cv = ps.length ? null : await curve(address).catch(() => null);
+  const p = ps[0] || (cv && { pairAddress: cv.pair, baseToken: cv.base, marketCap: cv.marketCap, txns: cv.txns, volume: cv.volume }) || null;
   const name = (p && p.baseToken.name) || g.token_name || '', symbol = (p && p.baseToken.symbol) || g.token_symbol || '';
   if (!symbol) { res.setHeader('Cache-Control', 'no-store'); return res.status(404).json({ error: 'not_found' }); }
 
@@ -27,7 +28,10 @@ module.exports = async (req, res) => {
     add('copy', 'Name copy', 'Uses the Sonarline name', 'risk', SNRL ? 'This is not the official $SNRL. The only official contract is ' + SNRL + '.' : 'The official $SNRL is not live on Robinhood Chain yet. Treat this as a copy.');
 
   // liquidity
-  if (p) {
+  if (cv) {
+    add('liquidity', 'Pool liquidity', `Pons curve ${cv.curve.progressPct.toFixed(1)}%`, 'warn', `No DEX pool yet: buyers have put in ${cv.curve.raisedEth.toFixed(2)} of the ${cv.curve.targetEth} ETH needed. Expect big price moves on larger trades.`);
+    add('curvefee', 'Curve trading fee', '3% per trade', 'info', 'Pons takes 1% and the creator fee is 2%, on every buy and sell.');
+  } else if (p) {
     const l = liq(p), mc = num(p.marketCap) || num(p.fdv), ratio = mc ? l / mc * 100 : null;
     add('liquidity', 'Pool liquidity', usd(l) + (ratio != null ? ` (${ratio < 1 ? ratio.toFixed(1) : ratio.toFixed(0)}% of market cap)` : ''), l < 1000 ? 'risk' : l < 10000 ? 'warn' : 'ok',
       l < 1000 ? 'Very thin: a small sell can move the price a lot.' : l < 10000 ? 'Thin: expect big price moves on larger trades.' : 'Enough depth for small and mid-size trades.' + (ps.length > 1 ? ` This is the deepest of ${ps.length} pools.` : ''));
@@ -62,7 +66,7 @@ module.exports = async (req, res) => {
   if (creator && cp != null) { const c = cp * 100; add('creator', 'Creator wallet holds', c.toFixed(2) + '% of supply', c > 10 ? 'risk' : c > 5 ? 'warn' : 'ok', c > 10 ? 'A large share in one wallet: a sale could crash the price.' : c > 5 ? 'Notable share in the creator wallet.' : 'The creator wallet holds a small share.'); }
 
   // holder spread: pools, burned and locked tokens are left out
-  const poolSet = new Set([POOL_MANAGER, ...ps.map(x => String(x.pairAddress).toLowerCase()), ...(Array.isArray(g.dex) ? g.dex : []).map(x => String(x.pair || '').toLowerCase())]);
+  const poolSet = new Set([POOL_MANAGER, ...ps.map(x => String(x.pairAddress).toLowerCase()), cv ? cv.pair : '', ...(Array.isArray(g.dex) ? g.dex : []).map(x => String(x.pair || '').toLowerCase())]);
   let raw = (Array.isArray(g.holders) ? g.holders : []).map(h => ({ address: h.address, percent: num(h.percent), locked: yes(h.is_locked), pool: /pool/i.test(h.tag || '') }));
   raw = raw.filter(h => /^0x[0-9a-fA-F]{40}$/.test(h.address || '') && h.percent > 0 && h.percent <= 1).map(h => ({ ...h, address: h.address.toLowerCase() }));
   const isPool = h => h.pool || poolSet.has(h.address);
@@ -77,12 +81,13 @@ module.exports = async (req, res) => {
   // holders, age, activity
   const holders = num(g.holder_count);
   if (holders) add('holders', 'Holders', holders.toLocaleString('en-US'), holders < 25 ? 'warn' : 'ok', holders < 25 ? 'Very few holders so far.' : 'Holder count from GoPlus.');
-  const born = Math.min(...ps.map(x => num(x.pairCreatedAt)).filter(Boolean));
-  if (Number.isFinite(born)) { const h = (Date.now() - born) / 3600000; add('age', 'First pool', h < 48 ? `${Math.max(1, Math.round(h))} hours ago` : `${Math.round(h / 24)} days ago`, h < 24 ? 'warn' : 'info', h < 24 ? 'Brand-new tokens carry more risk.' : 'Age of the oldest pool on DexScreener.'); }
+  const src = cv ? 'On the Pons curve, from GeckoTerminal.' : 'In the deepest pool, from DexScreener.';
+  const born = cv ? cv.createdAt : Math.min(...ps.map(x => num(x.pairCreatedAt)).filter(Boolean));
+  if (Number.isFinite(born)) { const h = (Date.now() - born) / 3600000; add('age', cv ? 'Launched' : 'First pool', h < 1.5 ? '1 hour ago' : h < 48 ? `${Math.round(h)} hours ago` : `${Math.round(h / 24)} days ago`, h < 24 ? 'warn' : 'info', h < 24 ? 'Brand-new tokens carry more risk.' : 'Age of the oldest pool on DexScreener.'); }
   const tx = p && p.txns && p.txns.h24;
-  if (tx) add('flow', 'Trades 24h', `${tx.buys} buys / ${tx.sells} sells`, tx.buys > 20 && !tx.sells ? 'risk' : 'info', tx.buys > 20 && !tx.sells ? 'Many buys and no sells: selling may be blocked.' : 'In the deepest pool, from DexScreener.');
+  if (tx) add('flow', 'Trades 24h', `${tx.buys} buys / ${tx.sells} sells`, tx.buys > 20 && !tx.sells ? 'risk' : 'info', tx.buys > 20 && !tx.sells ? 'Many buys and no sells: selling may be blocked.' : src);
   const v24 = p && num(p.volume && p.volume.h24);
-  if (v24 != null) add('volume', 'Volume 24h', usd(v24), v24 < 100 ? 'warn' : 'info', v24 < 100 ? 'Very little trading in the last 24 hours.' : 'In the deepest pool, from DexScreener.');
+  if (v24 != null) add('volume', 'Volume 24h', usd(v24), v24 < 100 ? 'warn' : 'info', v24 < 100 ? 'Very little trading in the last 24 hours.' : src);
 
   const counts = checks.reduce((a, c) => (a[c.level] = (a[c.level] || 0) + 1, a), {});
   res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=120');

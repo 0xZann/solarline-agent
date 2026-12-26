@@ -1,9 +1,10 @@
 // Sonarline: live stats for one Robinhood Chain pool, from DexScreener (no API key).
 // GET /api/token?pair=<pool address or id>   or   /api/token?address=<token contract> (deepest pool)
-const { CHAIN, getJSON, pools, curve, shape } = require('./_dex');
+const { CHAIN, SNRL_CURVE, getJSON, pools, curve, shape } = require('./_dex');
 
 module.exports = async (req, res) => {
-  const q = req.query || {}, pair = String(q.pair || ''), address = String(q.address || '');
+  // the $SNRL curve address opens the token itself, so its page keeps working after it moves to a pool
+  const q = req.query || {}, onCurve = String(q.pair || '').toLowerCase() === SNRL_CURVE.address, pair = onCurve ? '' : String(q.pair || ''), address = onCurve ? SNRL_CURVE.token : String(q.address || '');
   if ((q.chain && q.chain !== CHAIN) || !(/^0x[0-9a-fA-F]{40}([0-9a-fA-F]{24})?$/.test(pair) || /^0x[0-9a-fA-F]{40}$/.test(address))) return res.status(400).json({ error: 'bad_request' });
   try {
     let p;

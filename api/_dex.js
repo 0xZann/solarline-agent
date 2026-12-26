@@ -43,6 +43,8 @@ async function rpc(method, params) {
 async function curve(token) {
   const c = SNRL_CURVE;
   if (!same(token, c.token)) return null;
+  // GeckoTerminal already follows the curve as a pool: volume, buys and sells, price change
+  const stats = getJSON(`https://api.geckoterminal.com/api/v2/networks/${CHAIN}/pools/${c.address}`, {}, 5000).then(j => j.data.attributes).catch(() => null);
   const [raw, eth] = await Promise.all([
     rpc('eth_call', [{ to: c.token, data: '0x70a08231' + c.address.slice(2).padStart(64, '0') }, 'latest']),
     getJSON(`https://api.dexscreener.com/tokens/v1/ethereum/${WETH_MAINNET}`),
@@ -51,12 +53,14 @@ async function curve(token) {
   const usd = num((Array.isArray(eth) ? eth : []).filter(p => same(p.baseToken && p.baseToken.address, WETH_MAINNET)).sort((a, b) => liq(b) - liq(a))[0]?.priceUsd);
   const x = c.virtualEth * c.supply / left, raised = x - c.virtualEth;
   if (!(left > 0) || !(usd > 0) || raised >= c.targetEth * 0.999) return null;
-  const priceNative = x / left, priceUsd = priceNative * usd;
+  const priceNative = x / left, priceUsd = priceNative * usd, g = await stats;
+  const pick = o => o && Object.fromEntries(['m5', 'h1', 'h6', 'h24'].map(k => [k, num(o[k])]));
+  const opened = Date.now() - c.launchedAt < 864e5 ? { h24: (priceNative / (c.virtualEth / c.supply) - 1) * 100 } : null;
   return {
-    chain: CHAIN, pair: null, url: 'https://ponsfamily.com/launchpad/' + c.token, dex: 'pons-curve', base: { address: c.token, name: 'Sonarline', symbol: 'SNRL' },
+    chain: CHAIN, pair: c.address, url: 'https://ponsfamily.com/launchpad/' + c.token, dex: 'pons-curve', base: { address: c.token, name: 'Sonarline', symbol: 'SNRL' }, quote: { symbol: 'ETH' },
     priceUsd: String(priceUsd), priceNative: String(priceNative), marketCap: priceUsd * c.supply, fdv: priceUsd * c.supply, createdAt: c.launchedAt,
-    // on launch day the 24h change is the change since the opening price, in ETH
-    priceChange: Date.now() - c.launchedAt < 864e5 ? { h24: (priceNative / (c.virtualEth / c.supply) - 1) * 100 } : null,
+    // without GeckoTerminal, the launch-day change is the one since the opening price, in ETH
+    priceChange: g ? pick(g.price_change_percentage) : opened, volume: g ? pick(g.volume_usd) : null, txns: g ? g.transactions : null,
     curve: { address: c.address, raisedEth: raised, targetEth: c.targetEth, progressPct: raised / c.targetEth * 100 }, updated: new Date().toISOString(),
   };
 }
@@ -66,4 +70,4 @@ const shape = p => ({
   volume: p.volume, txns: p.txns, priceChange: p.priceChange, createdAt: p.pairCreatedAt,
   image: p.info?.imageUrl, websites: p.info?.websites || [], socials: p.info?.socials || [], updated: new Date().toISOString(),
 });
-module.exports = { CHAIN, RPC, EXPLORER, SNRL, num, getJSON, pools, best, curve, rpc, shape, liq };
+module.exports = { SNRL_CURVE, CHAIN, RPC, EXPLORER, SNRL, num, getJSON, pools, best, curve, rpc, shape, liq };
