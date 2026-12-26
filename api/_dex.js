@@ -2,8 +2,11 @@
 const CHAIN = 'robinhood';
 const RPC = process.env.ROBINHOOD_RPC_URL || 'https://rpc.mainnet.chain.robinhood.com';
 const EXPLORER = 'https://robinhoodchain.blockscout.com';
-// $SNRL contract on Robinhood Chain. Set SNRL_CA in Vercel after launch; empty means "not live yet".
-const SNRL = (String(process.env.SNRL_CA || '').trim().match(/^0x[0-9a-fA-F]{40}$/) || [''])[0].toLowerCase();
+// Official $SNRL contract on Robinhood Chain, launched on Pons on 26 Dec 2026. SNRL_CA in Vercel can override it.
+const SNRL = (String(process.env.SNRL_CA || '').trim().match(/^0x[0-9a-fA-F]{40}$/) || ['0xe22b99ee3311d8a718abf6281ce296b3a81a6b29'])[0].toLowerCase();
+// The Pons V2 bonding curve $SNRL trades on until it graduates into a Uniswap pool.
+const SNRL_CURVE = { token: '0xe22b99ee3311d8a718abf6281ce296b3a81a6b29', address: '0x5a88da6d7cfc2ec82a3e7a28b6d74e0ad3d8b434', virtualEth: 1.68, supply: 1e9, targetEth: 4.2 };
+const WETH_MAINNET = '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2';
 const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
 
 async function getJSON(url, opt = {}, ms = 7000) {
@@ -35,10 +38,30 @@ async function rpc(method, params) {
   if (j.error) throw new Error(j.error.message || 'rpc error');
   return j.result;
 }
+// Price while $SNRL is still on the curve (no pool on DexScreener yet). Pons prices it with a constant product:
+// ETH side = 1.68 virtual ETH + ETH raised, token side = tokens left on the curve. Null once it has graduated.
+async function curve(token) {
+  const c = SNRL_CURVE;
+  if (!same(token, c.token)) return null;
+  const [raw, eth] = await Promise.all([
+    rpc('eth_call', [{ to: c.token, data: '0x70a08231' + c.address.slice(2).padStart(64, '0') }, 'latest']),
+    getJSON(`https://api.dexscreener.com/tokens/v1/ethereum/${WETH_MAINNET}`),
+  ]);
+  const left = Number(BigInt(raw && raw !== '0x' ? raw : '0x0') / 10n ** 12n) / 1e6;
+  const usd = num((Array.isArray(eth) ? eth : []).filter(p => same(p.baseToken && p.baseToken.address, WETH_MAINNET)).sort((a, b) => liq(b) - liq(a))[0]?.priceUsd);
+  const x = c.virtualEth * c.supply / left, raised = x - c.virtualEth;
+  if (!(left > 0) || !(usd > 0) || raised >= c.targetEth * 0.999) return null;
+  const priceNative = x / left, priceUsd = priceNative * usd;
+  return {
+    chain: CHAIN, pair: null, url: 'https://ponsfamily.com/launchpad/' + c.token, dex: 'pons-curve', base: { address: c.token, name: 'Sonarline', symbol: 'SNRL' },
+    priceUsd: String(priceUsd), priceNative: String(priceNative), marketCap: priceUsd * c.supply, fdv: priceUsd * c.supply,
+    curve: { address: c.address, raisedEth: raised, targetEth: c.targetEth, progressPct: raised / c.targetEth * 100 }, updated: new Date().toISOString(),
+  };
+}
 const shape = p => ({
   chain: CHAIN, pair: p.pairAddress, url: p.url, dex: p.dexId, base: p.baseToken, quote: p.quoteToken,
   priceUsd: p.priceUsd, priceNative: p.priceNative, marketCap: p.marketCap, fdv: p.fdv, liquidityUsd: p.liquidity?.usd,
   volume: p.volume, txns: p.txns, priceChange: p.priceChange, createdAt: p.pairCreatedAt,
   image: p.info?.imageUrl, websites: p.info?.websites || [], socials: p.info?.socials || [], updated: new Date().toISOString(),
 });
-module.exports = { CHAIN, RPC, EXPLORER, SNRL, num, getJSON, pools, best, rpc, shape, liq };
+module.exports = { CHAIN, RPC, EXPLORER, SNRL, num, getJSON, pools, best, curve, rpc, shape, liq };

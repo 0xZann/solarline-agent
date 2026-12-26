@@ -12,7 +12,7 @@ module.exports = (req, res) => {
     walletEnabled: !!projectId,
     launchEnabled: !!projectId && hasUpload && !off,
     reownProjectId: projectId,
-    // official $SNRL contract on Robinhood Chain; empty until SNRL_CA is set in Vercel
+    // official $SNRL contract on Robinhood Chain (api/_dex.js)
     snrlCa: SNRL,
     agentEnabled: !!process.env.GEMINI_API_KEY,
     // Telegram alerts: shown only when the bot, Redis and both secrets are set

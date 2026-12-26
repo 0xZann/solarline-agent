@@ -1,6 +1,6 @@
 // Sonarline: live stats for one Robinhood Chain pool, from DexScreener (no API key).
 // GET /api/token?pair=<pool address or id>   or   /api/token?address=<token contract> (deepest pool)
-const { CHAIN, getJSON, pools, shape } = require('./_dex');
+const { CHAIN, getJSON, pools, curve, shape } = require('./_dex');
 
 module.exports = async (req, res) => {
   const q = req.query || {}, pair = String(q.pair || ''), address = String(q.address || '');
@@ -9,6 +9,7 @@ module.exports = async (req, res) => {
     let p;
     if (address) p = (await pools(address))[0];
     else { const j = await getJSON(`https://api.dexscreener.com/latest/dex/pairs/${CHAIN}/${pair}`); p = (Array.isArray(j.pairs) && j.pairs[0]) || j.pair; }
+    if (!p && address) { const c = await curve(address); if (c) { res.setHeader('Cache-Control', 'public, s-maxage=10, stale-while-revalidate=30'); return res.status(200).json(c); } }
     if (!p) { res.setHeader('Cache-Control', 'no-store'); return res.status(404).json({ error: 'not_found' }); }
     res.setHeader('Cache-Control', 'public, s-maxage=10, stale-while-revalidate=30');
     return res.status(200).json(shape(p));

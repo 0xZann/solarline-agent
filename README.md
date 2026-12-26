@@ -8,7 +8,7 @@ Static site + Vercel functions. Chain: Robinhood Chain mainnet (chain ID 4663). 
 | REOWN_PROJECT_ID | Reown (WalletConnect) project ID | Connect wallet |
 | PINATA_JWT | Pinata API JWT | Token image upload (launchpad) |
 | LAUNCH_ENABLED | set to `false` to switch launches off | optional |
-| SNRL_CA | $SNRL contract on Robinhood Chain; turns on the token section, holder perk, Buy button and Official tag | after the token launch |
+| SNRL_CA | Overrides the $SNRL contract that is built in (`api/_dex.js`) | no |
 | ROBINHOOD_RPC_URL | custom Robinhood Chain RPC (chain ID 4663) | optional |
 | DAILY_LIMIT | agent questions per visitor per day (default 15) | optional |
 | HOLDER_MIN_USD | $SNRL value a wallet needs for the holder perk (default 20) | optional |
