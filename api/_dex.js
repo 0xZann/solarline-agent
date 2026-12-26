@@ -5,7 +5,7 @@ const EXPLORER = 'https://robinhoodchain.blockscout.com';
 // Official $SNRL contract on Robinhood Chain, launched on Pons on 26 Dec 2026. SNRL_CA in Vercel can override it.
 const SNRL = (String(process.env.SNRL_CA || '').trim().match(/^0x[0-9a-fA-F]{40}$/) || ['0xe22b99ee3311d8a718abf6281ce296b3a81a6b29'])[0].toLowerCase();
 // The Pons V2 bonding curve $SNRL trades on until it graduates into a Uniswap pool.
-const SNRL_CURVE = { token: '0xe22b99ee3311d8a718abf6281ce296b3a81a6b29', address: '0x5a88da6d7cfc2ec82a3e7a28b6d74e0ad3d8b434', virtualEth: 1.68, supply: 1e9, targetEth: 4.2 };
+const SNRL_CURVE = { token: '0xe22b99ee3311d8a718abf6281ce296b3a81a6b29', address: '0x5a88da6d7cfc2ec82a3e7a28b6d74e0ad3d8b434', virtualEth: 1.68, supply: 1e9, targetEth: 4.2, launchedAt: Date.UTC(2026, 11, 26, 10, 20) };
 const WETH_MAINNET = '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2';
 const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
 
@@ -54,7 +54,9 @@ async function curve(token) {
   const priceNative = x / left, priceUsd = priceNative * usd;
   return {
     chain: CHAIN, pair: null, url: 'https://ponsfamily.com/launchpad/' + c.token, dex: 'pons-curve', base: { address: c.token, name: 'Sonarline', symbol: 'SNRL' },
-    priceUsd: String(priceUsd), priceNative: String(priceNative), marketCap: priceUsd * c.supply, fdv: priceUsd * c.supply,
+    priceUsd: String(priceUsd), priceNative: String(priceNative), marketCap: priceUsd * c.supply, fdv: priceUsd * c.supply, createdAt: c.launchedAt,
+    // on launch day the 24h change is the change since the opening price, in ETH
+    priceChange: Date.now() - c.launchedAt < 864e5 ? { h24: (priceNative / (c.virtualEth / c.supply) - 1) * 100 } : null,
     curve: { address: c.address, raisedEth: raised, targetEth: c.targetEth, progressPct: raised / c.targetEth * 100 }, updated: new Date().toISOString(),
   };
 }
