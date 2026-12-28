@@ -1,7 +1,7 @@
 {
   "rewrites": [
     {
-      "source": "/token/robinhood/:pair",
+      "source": "/token/base/:pair",
       "has": [
         {
           "type": "header",
@@ -54,5 +54,17 @@
     "api/telegram.js": {
       "maxDuration": 60
     }
-  }
+  },
+  "redirects": [
+    {
+      "source": "/token/robinhood/:path*",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/token/elysium/:path*",
+      "destination": "/",
+      "permanent": false
+    }
+  ]
 }

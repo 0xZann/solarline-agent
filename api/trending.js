@@ -1,20 +1,16 @@
-// Sonarline Agent: live trending tokens on Robinhood Chain (no API key needed).
-// GET /api/trending?chain=hood
+// Sonarline Agent: live trending tokens on Base (no API key needed).
+// GET /api/trending?chain=base
 // 1) GeckoTerminal trending pools for the chain  2) fallback: DexScreener live numbers for a known pair list
 // Cached at Vercel's edge for 2 minutes so the free upstream limits are never hit.
 
-const CHAINS = { hood: { gt: ['robinhood'], ds: 'robinhood' } };
-// fallback pair lists (DexScreener pair ids), from the 3 Dec 2026 snapshot
+const CHAINS = { base: { gt: ['base'], ds: 'base' } };
+// fallback pair lists (DexScreener pair ids), from the 29 Dec 2026 snapshot
 const PAIRS = {
-  hood: ['0x5291cfd042d8a771a510534ee31090bc4f4dc72724871e8f321aecfd12332a9a','0xc4a21f9d6485fc5893dd4a491b320a83daf4da1d','0x4030f646babe7643c33ee0b9a5123e04ee97a8820a26d0d9dec8b0265f31170d','0x5132006c8312109dfbde5fd6364aba8c52bdfb99c75f93e820c599ce5cf2edb0','0xff7b3bd2db34d9ed8160e6dedf1d448777abaa1fa6fc8a31144930a1a656fd92'],
+  base: ['0x422df9aa896e883c9cdcbad309c0785b7364a1cf','0xc5de7f0514e7531dea5d71a30597c4cf131f533a','0x4760b87bd7d5babeab498987b94541f00ce8f04d','0x9331f571f79d1e186a095c93756b5680a43932ac','0xf668e21993f0acd7ab00bb1cfbaed0df28a3c8ec'],
 };
-const SKIP = new Set(['WETH','ETH','WBNB','BNB','USDC','USDT','USDG','WHYPE','HYPE','DAI','USDE','USD1','FDUSD','CBBTC','WBTC','BTCB']);
+const SKIP = new Set(['WETH','ETH','WBNB','BNB','USDC','USDT','USDBC','EURC','WHYPE','HYPE','DAI','USDE','USD1','FDUSD','CBBTC','WBTC','BTCB']);
 const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
 const okImg = u => typeof u === 'string' && /^https:\/\//.test(u) && !/missing/.test(u) ? u : null;
-
-// Robinhood stock tokens that CoinGecko lists get the company logo and a clean name
-const STOCK = / • Robinhood Token$/;
-const stockImg = (t, sym, img) => img && STOCK.test(t.name || '') && /^[A-Za-z][A-Za-z.]{0,6}$/.test(sym) && t.address ? `https://sonarline.fun/api/logo?a=${t.address.toLowerCase()}&s=${encodeURIComponent(sym.toUpperCase())}` : img;
 
 async function getJSON(url) {
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 7000);
@@ -37,7 +33,7 @@ async function fromGecko(c) {
         if (!sym || SKIP.has(sym.toUpperCase()) || seen.has(tid || sym)) continue;
         seen.add(tid || sym);
         out.push({
-          img: stockImg(t, sym, okImg(t.image_url)), name: (t.name || sym).replace(STOCK, ''), symbol: sym,
+          img: okImg(t.image_url), name: t.name || sym, symbol: sym,
           mcap: num(a.market_cap_usd) || num(a.fdv_usd), vol: num(a.volume_usd?.h24),
           chg: num(a.price_change_percentage?.h24), url: `https://dexscreener.com/${c.ds}/${a.address}`,
         });

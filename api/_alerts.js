@@ -11,15 +11,15 @@ async function tokenInfo(a) {
   const p = (await pools(a))[0];
   return p ? { address: a, symbol: p.baseToken.symbol, priceUsd: p.priceUsd, poolId: p.pairAddress } : null;
 }
-const tradesOf = async pool => ((await run(require('./trades'), { chain: 'robinhood', pair: pool })) || { trades: [] }).trades.map(t => ({ t: Date.parse(t.time), isBuy: t.kind === 'buy', usd: t.usd, trader: t.maker }));
-const newTokens = async () => ((await run(require('./market'), { chain: 'hood', list: 'new' })) || { tokens: [] }).tokens;
+const tradesOf = async pool => ((await run(require('./trades'), { chain: 'base', pair: pool })) || { trades: [] }).trades.map(t => ({ t: Date.parse(t.time), isBuy: t.kind === 'buy', usd: t.usd, trader: t.maker }));
+const newTokens = async () => ((await run(require('./market'), { chain: 'base', list: 'new' })) || { tokens: [] }).tokens;
 async function tg(method, body) {
   const r = await fetch(`https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/${method}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   return r.json().catch(() => ({ ok: false }));
 }
 const px = n => n >= 1 ? '$' + n.toFixed(2) : '$' + Number(n.toPrecision(3)).toFixed(Math.min(14, Math.max(2, 2 - Math.floor(Math.log10(n || 1)))));
 const money = n => '$' + Math.round(n).toLocaleString('en-US');
-const link = t => `https://sonarline.fun/token/robinhood/${t.poolId}`;
+const link = t => `https://sonarline.fun/token/base/${t.poolId}`;
 
 // pure: what changed for one token since `prev`
 function diff(token, trades, prev) {

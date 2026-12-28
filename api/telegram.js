@@ -4,7 +4,7 @@ const store = require('./_store');
 const { tokenInfo, tg } = require('./_alerts');
 const cron = require('./_cron');
 const MAX = 15;
-const HELP = 'I watch Robinhood Chain tokens for you.\n\n/watch 0x… follow a token\n/unwatch 0x… stop following it\n/list your tokens\n/new busy new launches, on or off\n/stop remove everything\n\nAlerts: price moves of 10% or more, and single buys of $500 or more. Not financial advice.';
+const HELP = 'I watch Base tokens for you.\n\n/watch 0x… follow a token\n/unwatch 0x… stop following it\n/list your tokens\n/new busy new launches, on or off\n/stop remove everything\n\nAlerts: price moves of 10% or more, and single buys of $500 or more. Not financial advice.';
 
 async function drop(chat, a) {
   await store.pipe([['SREM', 'tg:u:' + chat, a], ['SREM', 'tg:w:' + a, chat]]);
@@ -25,7 +25,7 @@ module.exports = async (req, res) => {
       else if (Number(await store.cmd('SCARD', 'tg:u:' + chat)) >= MAX) await say(`You can follow up to ${MAX} tokens. Remove one with /unwatch first.`);
       else {
         const t = await tokenInfo(a).catch(() => null);
-        if (!t || !t.symbol) await say('I could not find a pool for that token on Robinhood Chain.');
+        if (!t || !t.symbol) await say('I could not find a pool for that token on Base.');
         else { await store.pipe([['SADD', 'tg:u:' + chat, a], ['SADD', 'tg:w:' + a, chat], ['SADD', 'tg:tokens', a]]); await say(`Watching $${t.symbol}. I will message you on moves of 10% or more and buys of $500 or more.`); }
       }
     } else if (c === '/unwatch' && a) { await drop(chat, a); await say('Removed.'); }

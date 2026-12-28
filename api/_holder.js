@@ -1,6 +1,6 @@
-// Sonarline: $SNRL holder check on Robinhood Chain, shared by api/holder.js and api/chat.js.
-// The price comes from the deepest pool, or from the Pons bonding curve before there is one. Optional env: ROBINHOOD_RPC_URL, HOLDER_MIN_USD (default 20), HOLDER_DAILY_LIMIT (default 50).
-const { SNRL, rpc, pools, curve } = require('./_dex');
+// Sonarline: $SNRL holder check on Base, shared by api/holder.js and api/chat.js.
+// Off until SNRL_CA is set. Optional env: BASE_RPC_URL, HOLDER_MIN_USD (default 20), HOLDER_DAILY_LIMIT (default 50).
+const { SNRL, rpc, pools } = require('./_dex');
 const MIN_USD = parseFloat(process.env.HOLDER_MIN_USD || '20');
 const LIMIT = parseInt(process.env.HOLDER_DAILY_LIMIT || '50', 10);
 const cache = new Map(); // address -> { at, result }
@@ -9,7 +9,7 @@ const call = data => rpc('eth_call', [{ to: SNRL, data }, 'latest']);
 
 async function price() {
   if (Date.now() - px.at < 60000 && px.v) return px.v;
-  const v = parseFloat(((await pools(SNRL).catch(() => []))[0] || await curve(SNRL) || {}).priceUsd);
+  const v = parseFloat(((await pools(SNRL))[0] || {}).priceUsd);
   if (!(v > 0)) throw new Error('no price');
   px = { at: Date.now(), v };
   return v;

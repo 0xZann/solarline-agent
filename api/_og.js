@@ -1,4 +1,4 @@
-// Sonarline: 1200x630 share image for one Robinhood Chain token, drawn without dependencies.
+// Sonarline: 1200x630 share image for one Base token, drawn without dependencies.
 // Served by api/preview.js: GET /api/preview?image=1&pair=<pool>
 const zlib = require('zlib');
 const run = require('./_run');
@@ -39,10 +39,10 @@ function draw(t, s) {
   text(px, 'Sonarline', 'sm', 156, 99, INK);
   const sym = '$' + (clean(t.base && t.base.symbol).replace(/^\$/, '') || 'TOKEN'), z = ['xl', 'lg', 'md'].find(k => width(sym, k) <= 640) || 'md';
   text(px, fit(sym, z, 640), z, 72, 262, INK);
-  text(px, fit(clean(t.base && t.base.name) + ' on Robinhood Chain', 'xs', 620), 'xs', 76, 312, MUTE);
+  text(px, fit(clean(t.base && t.base.name) + ' on Base', 'xs', 620), 'xs', 76, 312, MUTE);
   const x = text(px, price(t.priceUsd), 'md', 74, 402, INK), ch = t.priceChange && Number(t.priceChange.h24);
   if (Number.isFinite(ch)) text(px, (ch >= 0 ? '+' : '') + ch.toFixed(1) + '% 24h', 'sm', x + 24, 400, ch >= 0 ? UP : DN);
-  [['Market cap', money(t.marketCap || t.fdv)], t.curve ? ['Curve filled', t.curve.progressPct.toFixed(1) + '%'] : ['Liquidity', money(t.liquidityUsd)], ['Volume 24h', money(t.volume && t.volume.h24)]].forEach(([l, v], i) => { text(px, l, 'xs', 76 + i * 200, 462, MUTE); text(px, v, 'sm', 76 + i * 200, 502, INK); });
+  [['Market cap', money(t.marketCap || t.fdv)], ['Liquidity', money(t.liquidityUsd)], ['Volume 24h', money(t.volume && t.volume.h24)]].forEach(([l, v], i) => { text(px, l, 'xs', 76 + i * 200, 462, MUTE); text(px, v, 'sm', 76 + i * 200, 502, INK); });
   let cx = 86; const y = 566;
   if (s) for (const [n, w, c] of [[s.summary.risk, 'red', DN], [s.summary.warn, 'yellow', WN], [s.summary.ok, 'green', UP]]) { dot(px, cx, y - 9, 8, c); cx = text(px, `${n} ${w}`, 'xs', cx + 20, y, INK) + 36; }
   text(px, s ? 'Red-flag check' : 'sonarline.fun', 'xs', s ? cx : 76, y, MUTE);
@@ -50,8 +50,8 @@ function draw(t, s) {
 }
 module.exports = async (req, res) => {
   const pair = String(req.query?.pair || '');
-  const t = await run(token, { chain: 'robinhood', pair });
-  if (!t) { res.setHeader('Cache-Control', 'no-store'); res.setHeader('Location', '/thumb-hood.png'); return res.status(302).end(); }
+  const t = await run(token, { chain: 'base', pair });
+  if (!t) { res.setHeader('Cache-Control', 'no-store'); res.setHeader('Location', '/thumb-base.png'); return res.status(302).end(); }
   const s = t.base && t.base.address ? await run(safety, { address: t.base.address }) : null;
   res.setHeader('Content-Type', 'image/png'); res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
   return res.status(200).send(draw(t, s));

@@ -1,6 +1,6 @@
 # Sonarline Agent
 
-Static site + Vercel functions. Chain: Robinhood Chain mainnet (chain ID 4663). Set these in Vercel > Settings > Environment Variables:
+Static site + Vercel functions. Chain: Base mainnet (chain ID 8453). Set these in Vercel > Settings > Environment Variables:
 
 | Name | What | Needed for |
 | --- | --- | --- |
@@ -8,8 +8,8 @@ Static site + Vercel functions. Chain: Robinhood Chain mainnet (chain ID 4663). 
 | REOWN_PROJECT_ID | Reown (WalletConnect) project ID | Connect wallet |
 | PINATA_JWT | Pinata API JWT | Token image upload (launchpad) |
 | LAUNCH_ENABLED | set to `false` to switch launches off | optional |
-| SNRL_CA | Overrides the $SNRL contract that is built in (`api/_dex.js`) | no |
-| ROBINHOOD_RPC_URL | custom Robinhood Chain RPC (chain ID 4663) | optional |
+| SNRL_CA | $SNRL contract on Base; turns on the token section, holder perk, Buy button and Official tag | after the token launch |
+| BASE_RPC_URL | custom Base RPC (chain ID 8453) | optional |
 | DAILY_LIMIT | agent questions per visitor per day (default 15) | optional |
 | HOLDER_MIN_USD | $SNRL value a wallet needs for the holder perk (default 20) | optional |
 | HOLDER_DAILY_LIMIT | agent questions per day for holders (default 50) | optional |

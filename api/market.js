@@ -1,15 +1,12 @@
-// Sonarline Agent: Robinhood Chain market lists from GeckoTerminal (no API key needed).
-// GET /api/market?chain=hood&list=trending|new|volume[&q=search]
+// Sonarline Agent: Base market lists from GeckoTerminal (no API key needed).
+// GET /api/market?chain=base&list=trending|new|volume[&q=search]
 // Cached at Vercel's edge for 40 seconds so the free upstream limits are never hit.
 
-const CHAINS = { hood: { gt: ['robinhood'], ds: 'robinhood' } };
-const SKIP = new Set(['WETH','ETH','WBNB','BNB','USDC','USDT','USDG','WHYPE','HYPE','DAI','USDE','USD1','FDUSD','CBBTC','WBTC','BTCB']);
+const CHAINS = { base: { gt: ['base'], ds: 'base' } };
+const SKIP = new Set(['WETH','ETH','WBNB','BNB','USDC','USDT','USDBC','EURC','WHYPE','HYPE','DAI','USDE','USD1','FDUSD','CBBTC','WBTC','BTCB']);
 const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
 const okImg = u => typeof u === 'string' && /^https:\/\//.test(u) && !/missing/.test(u) ? u : null;
 
-// Robinhood stock tokens that CoinGecko lists get the company logo and a clean name
-const STOCK = / • Robinhood Token$/;
-const stockImg = (t, sym, img) => img && STOCK.test(t.name || '') && /^[A-Za-z][A-Za-z.]{0,6}$/.test(sym) && t.address ? `https://sonarline.fun/api/logo?a=${t.address.toLowerCase()}&s=${encodeURIComponent(sym.toUpperCase())}` : img;
 // fake volume: copies of big tokens show huge numbers with no liquidity and no CoinGecko listing
 const isFake = t => t.liq < 1000 || t.liq > 5e8 || (!t.img && (t.vol > 5e6 || t.mcap > 2e7 || t.vol > t.liq * 200));
 
@@ -31,7 +28,7 @@ function shape(j, c, search, list) {
     if (!sym || seen.has(tid || sym)) continue;
     if (!search && SKIP.has(sym.toUpperCase())) continue;
     const tok = {
-      img: stockImg(t, sym, okImg(t.image_url)), name: (t.name || sym).replace(STOCK, ''), symbol: sym, address: t.address || null,
+      img: okImg(t.image_url), name: t.name || sym, symbol: sym, address: t.address || null,
       price: num(a.base_token_price_usd), mcap: num(a.market_cap_usd) || num(a.fdv_usd),
       vol: num(a.volume_usd?.h24), liq: num(a.reserve_in_usd), chg: num(a.price_change_percentage?.h24),
       created: a.pool_created_at || null, url: `https://dexscreener.com/${c.ds}/${a.address}`,
