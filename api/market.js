@@ -33,7 +33,7 @@ function shape(j, c, search, list) {
       vol: num(a.volume_usd?.h24), liq: num(a.reserve_in_usd), chg: num(a.price_change_percentage?.h24),
       created: a.pool_created_at || null, url: `https://dexscreener.com/${c.ds}/${a.address}`,
     };
-    if (!/^0x/.test(search || '') && (list === 'new' ? tok.liq > 5e8 || tok.mcap > 2e8 : isFake(tok))) continue;
+    if (!/^0x/.test(search || '') && (list === 'new' ? tok.liq > 5e8 || tok.mcap > 2e8 || (tok.chg < -90 && tok.liq < 100) /* pool already emptied */ : isFake(tok))) continue;
     seen.add(tid || sym);
     out.push(tok);
     if (out.length >= 30) break;
